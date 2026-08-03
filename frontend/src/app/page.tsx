@@ -29,6 +29,7 @@ import LogsTab from '@/components/LogsTab';
 import SheetOverviewTab from '@/components/SheetOverviewTab';
 import Splash from '@/components/Splash';
 import Logo from '@/components/Logo';
+import PigMascot from '@/components/PigMascot';
 
 import { notifications } from '@mantine/notifications';
 
@@ -402,6 +403,7 @@ function AppContent() {
             {activeTab === 'logs' && <LogsTab key="logs" />}
           </div>
         </AppShell.Main>
+        <PigMascot />
       </AppShell>
     </>
   );
