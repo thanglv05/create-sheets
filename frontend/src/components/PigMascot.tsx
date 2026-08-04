@@ -163,55 +163,17 @@ export default function PigMascot() {
             <path d="M 45 72 Q 50 76 55 72" fill="none" stroke="#ab294b" strokeWidth="2.5" strokeLinecap="round" />
           </svg>
         ) : (
-          /* CON CÚN (Tuất Dương Phi) */
-          <svg viewBox="0 0 100 100" width="100%" height="100%">
-            {/* Tai cún trái (Floppy Ear Left) */}
-            <path
-              className="ear-left"
-              d="M 24 32 C 8 30, 4 60, 20 68 C 28 60, 28 42, 26 34 Z"
-              fill="#b45309"
-              stroke="#78350f"
-              strokeWidth="2.5"
-            />
-            {/* Tai cún phải (Floppy Ear Right) */}
-            <path
-              className="ear-right"
-              d="M 76 32 C 92 30, 96 60, 80 68 C 72 60, 72 42, 74 34 Z"
-              fill="#b45309"
-              stroke="#78350f"
-              strokeWidth="2.5"
-            />
-
-            {/* Đầu cún (Caramel Yellow/Golden) */}
-            <circle cx="50" cy="54" r="38" fill="#fbbf24" stroke="#d97706" strokeWidth="3" />
-
-            {/* Mảng lông trắng quanh miệng/mũi */}
-            <ellipse cx="50" cy="62" rx="20" ry="15" fill="#fffbeb" stroke="#fef3c7" strokeWidth="1.5" />
-
-            {/* Mũi đen cún */}
-            <ellipse cx="50" cy="54" rx="8" ry="6" fill="#1e293b" />
-            <ellipse cx="48" cy="52.5" rx="2.5" ry="1.5" fill="#ffffff" />
-
-            {/* Mắt trái */}
-            <circle cx="35" cy="45" r="4.5" fill="#1e293b" />
-            <circle cx="36.5" cy="43.5" r="1.5" fill="#ffffff" />
-
-            {/* Mắt phải */}
-            <circle cx="65" cy="45" r="4.5" fill="#1e293b" />
-            <circle cx="66.5" cy="43.5" r="1.5" fill="#ffffff" />
-
-            {/* Lông mày cún cute */}
-            <ellipse cx="35" cy="37" rx="3.5" ry="2" fill="#d97706" />
-            <ellipse cx="65" cy="37" rx="3.5" ry="2" fill="#d97706" />
-
-            {/* Má hồng cún */}
-            <ellipse cx="26" cy="58" rx="6" ry="3.5" fill="#f43f5e" opacity="0.45" />
-            <ellipse cx="74" cy="58" rx="6" ry="3.5" fill="#f43f5e" opacity="0.45" />
-
-            {/* Miệng & Thè lưỡi (Tongue sticking out) */}
-            <path d="M 43 62 Q 50 66 57 62" fill="none" stroke="#1e293b" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M 47 64 C 47 73, 53 73, 53 64 Z" fill="#ff4d6d" stroke="#c9184a" strokeWidth="1.5" />
-          </svg>
+          /* CON CÚN BOSS (Tuất Dương Phi) */
+          <img
+            src="/tuat_duong_phi.png"
+            alt="Tuất Dương Phi"
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'contain',
+              filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.3))',
+            }}
+          />
         )}
       </Box>
     </Box>
