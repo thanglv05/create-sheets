@@ -1,13 +1,18 @@
-import { Paper, Title, Text, Group, Button, Table, ThemeIcon } from '@mantine/core';
-import { IconRefresh, IconCopy, IconBolt, IconUserCheck } from '@tabler/icons-react';
-import { useState, useEffect } from 'react';
+'use client';
+import { Paper, Title, Text, Group, Button, Table, ThemeIcon, Badge, TextInput, ActionIcon, Tooltip, Stack, Box, SimpleGrid } from '@mantine/core';
+import {
+  IconRefresh, IconCopy, IconBolt, IconUserCheck, IconSearch,
+  IconX, IconExternalLink, IconSparkles, IconCheck
+} from '@tabler/icons-react';
+import { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { notifications } from '@mantine/notifications';
 
 export default function ConfirmedTab() {
   const [list, setList] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  
+  const [search, setSearch] = useState('');
+
   const refresh = async () => {
     setLoading(true);
     try {
@@ -18,7 +23,7 @@ export default function ConfirmedTab() {
         notifications.show({
           title: 'Khách chốt mới 🎯',
           message: `Đã tìm thấy ${results.length} khách hàng ở trạng thái chốt đơn!`,
-          color: 'teal',
+          color: 'rose',
         });
       }
     } catch (e) {
@@ -32,13 +37,22 @@ export default function ConfirmedTab() {
     refresh();
   }, []);
 
+  const filteredList = useMemo(() => {
+    if (!search.trim()) return list;
+    const q = search.toLowerCase();
+    return list.filter(item =>
+      (item.url || '').toLowerCase().includes(q) ||
+      (item.sheetName || '').toLowerCase().includes(q)
+    );
+  }, [list, search]);
+
   const bulkRunning = async () => {
-    if (!confirm(`Xác nhận chuyển ${list.length} URL sang Đang chạy?`)) return;
+    if (!confirm(`Xác nhận chuyển ${list.length} URL sang trạng thái "Đang chạy"?`)) return;
     try {
       const urls = list.map(i => i.url);
       await axios.post('/api/tools/confirm-to-running', { urls });
       notifications.show({
-        title: 'Thành công',
+        title: 'Thành công ✅',
         message: 'Đã cập nhật trạng thái các URL sang Đang chạy!',
         color: 'teal',
       });
@@ -53,59 +67,185 @@ export default function ConfirmedTab() {
   };
 
   const copyAll = () => {
-    const urls = list.map(i => i.sheetUrl).filter(Boolean).join("\n");
+    const urls = filteredList.map(i => i.sheetUrl).filter(Boolean).join('\n');
     navigator.clipboard.writeText(urls);
     notifications.show({
-      title: 'Đã copy',
-      message: 'Đã copy tất cả liên kết Google Sheets vào bộ nhớ tạm!',
+      title: 'Đã sao chép 📋',
+      message: `Đã copy ${filteredList.filter(i => i.sheetUrl).length} liên kết Google Sheets vào clipboard!`,
       color: 'teal',
     });
   };
 
   return (
-    <>
-      <Group justify="space-between" align="center" mb="lg">
-        <Group gap="sm">
-          <ThemeIcon color="indigo" variant="light" size={40} radius="md">
-            <IconUserCheck size="1.6rem" stroke={1.5} />
-          </ThemeIcon>
-          <div>
-            <Title order={2}>Quản lý khách đã chốt</Title>
-            <Text size="xs" c="dimmed">Xem các liên kết đã xác định trạng thái khách chốt và cập nhật hàng loạt</Text>
-          </div>
-        </Group>
-        <Group gap="xs">
-          <Button variant="default" size="md" leftSection={<IconRefresh size={16} />} onClick={refresh} loading={loading}>Tải lại</Button>
-          <Button variant="light" color="indigo" size="md" leftSection={<IconCopy size={16} />} onClick={copyAll}>Copy link Sheets</Button>
-          <Button variant="filled" color="indigo" size="md" leftSection={<IconBolt size={16} />} onClick={bulkRunning}>Chuyển &quot;Đang chạy&quot;</Button>
-        </Group>
-      </Group>
+    <Stack gap="xl">
+      {/* ── Hero Banner ────────────────────────────────────────────────── */}
+      <Paper
+        p="xl"
+        radius="lg"
+        className="glass-panel ambient-glow-rose"
+        style={{
+          borderLeft: '4px solid var(--mantine-color-rose-6)',
+        }}
+      >
+        <Group justify="space-between" align="center" wrap="wrap">
+          <Group gap="md">
+            <ThemeIcon
+              size={54}
+              radius="xl"
+              variant="gradient"
+              gradient={{ from: 'rose.6', to: 'pink.5', deg: 135 }}
+              style={{
+                boxShadow: '0 6px 20px var(--glow-rose)',
+                flexShrink: 0,
+              }}
+            >
+              <IconUserCheck size="1.8rem" stroke={1.6} />
+            </ThemeIcon>
+            <div>
+              <Group gap="xs" align="center">
+                <Title order={2} fw={800} style={{ letterSpacing: '-0.5px' }}>
+                  Quản Lý Khách Hàng Đã Chốt
+                </Title>
+                <Badge color="rose" variant="filled" size="sm">
+                  {list.length} Khách Hàng
+                </Badge>
+              </Group>
+              <Text size="sm" c="dimmed" mt={4}>
+                Theo dõi các URL website được đánh dấu &quot;Khách chốt&quot; và thực hiện thao tác chuyển hàng loạt sang &quot;Đang chạy&quot;
+              </Text>
+            </div>
+          </Group>
 
-      <Paper shadow="sm" p="md" radius="md" withBorder>
+          <Group gap="sm">
+            <Button
+              variant="default"
+              size="md"
+              radius="md"
+              leftSection={<IconRefresh size={16} />}
+              onClick={refresh}
+              loading={loading}
+            >
+              Tải lại
+            </Button>
+            <Button
+              variant="light"
+              color="rose"
+              size="md"
+              radius="md"
+              fw={700}
+              leftSection={<IconCopy size={16} />}
+              onClick={copyAll}
+              disabled={filteredList.length === 0}
+            >
+              Copy Link Sheets ({filteredList.filter(i => i.sheetUrl).length})
+            </Button>
+            <Button
+              variant="gradient"
+              gradient={{ from: 'rose.6', to: 'pink.5', deg: 135 }}
+              size="md"
+              radius="md"
+              fw={700}
+              leftSection={<IconBolt size={18} />}
+              onClick={bulkRunning}
+              disabled={list.length === 0}
+              style={{ boxShadow: '0 4px 14px var(--glow-rose)' }}
+            >
+              Chuyển &quot;Đang chạy&quot; ({list.length})
+            </Button>
+          </Group>
+        </Group>
+      </Paper>
 
-        {list.length === 0 ? (
-          <Text c="dimmed" fs="italic" py="lg" ta="center">Không có khách nào đang ở trạng thái khách chốt.</Text>
+      {/* ── Filter & Search Bar ─────────────────────────────────────────── */}
+      <Paper p="md" radius="lg" className="glass-panel">
+        <Group justify="space-between" align="center" wrap="wrap">
+          <Group gap="xs">
+            <Text size="sm" fw={700}>
+              Danh sách chi tiết ({filteredList.length}/{list.length})
+            </Text>
+            <Badge color="teal" variant="light" size="sm">
+              {list.filter(i => i.sheetUrl).length} có link file
+            </Badge>
+          </Group>
+
+          <TextInput
+            placeholder="Tìm theo URL hoặc Tên Sheet..."
+            leftSection={<IconSearch size={16} />}
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            w={320}
+            size="sm"
+            radius="md"
+            rightSection={search && (
+              <ActionIcon size="xs" variant="subtle" onClick={() => setSearch('')}>
+                <IconX size={12} />
+              </ActionIcon>
+            )}
+          />
+        </Group>
+      </Paper>
+
+      {/* ── Main Data Table ────────────────────────────────────────────── */}
+      <Paper p="xl" radius="lg" className="glass-panel">
+        {filteredList.length === 0 ? (
+          <Paper py={40} ta="center" radius="md" withBorder style={{ background: 'var(--mantine-color-default-hover)' }}>
+            <ThemeIcon size={48} radius="xl" color="gray" variant="light" mb="xs">
+              <IconUserCheck size={24} stroke={1.5} />
+            </ThemeIcon>
+            <Text c="dimmed" fs="italic" size="sm">
+              {list.length === 0
+                ? 'Hiện tại không có khách hàng nào ở trạng thái "Khách chốt".'
+                : 'Không tìm thấy kết quả nào khớp với từ khóa tìm kiếm.'}
+            </Text>
+          </Paper>
         ) : (
-          <Table striped withTableBorder>
+          <Table striped withTableBorder highlightOnHover verticalSpacing="sm">
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>URL Khách</Table.Th>
-                <Table.Th>Link Sheet</Table.Th>
-                <Table.Th>Tên Sheet (K)</Table.Th>
+                <Table.Th style={{ width: 45, fontWeight: 700 }}>#</Table.Th>
+                <Table.Th style={{ fontWeight: 700 }}>URL Website Khách Hàng</Table.Th>
+                <Table.Th style={{ width: 220, fontWeight: 700 }}>Tên Sheet (K)</Table.Th>
+                <Table.Th style={{ width: 180, fontWeight: 700 }}>Link Google Sheet</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
-              {list.map((item, i) => (
+              {filteredList.map((item, i) => (
                 <Table.Tr key={i}>
-                  <Table.Td style={{ wordBreak: 'break-all' }}>{item.url}</Table.Td>
-                  <Table.Td>{item.sheetUrl ? <a href={item.sheetUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--mantine-color-indigo-filled)' }}>🔗 Mở Sheet</a> : 'Chưa có file'}</Table.Td>
-                  <Table.Td>{item.sheetName}</Table.Td>
+                  <Table.Td style={{ fontWeight: 600, fontSize: 12, color: 'var(--mantine-color-dimmed)' }}>
+                    {i + 1}
+                  </Table.Td>
+                  <Table.Td style={{ wordBreak: 'break-all', fontSize: 13, fontWeight: 600 }}>
+                    {item.url}
+                  </Table.Td>
+                  <Table.Td style={{ fontSize: 13 }}>
+                    <Badge variant="outline" color="gray" size="sm">
+                      {item.sheetName || 'Không tên'}
+                    </Badge>
+                  </Table.Td>
+                  <Table.Td>
+                    {item.sheetUrl ? (
+                      <Button
+                        component="a"
+                        href={item.sheetUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        size="compact-xs"
+                        variant="light"
+                        color="rose"
+                        rightSection={<IconExternalLink size={12} />}
+                      >
+                        Mở Google Sheet
+                      </Button>
+                    ) : (
+                      <Badge color="gray" variant="subtle" size="sm">Chưa có file</Badge>
+                    )}
+                  </Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
           </Table>
         )}
       </Paper>
-    </>
+    </Stack>
   );
 }

@@ -29,32 +29,23 @@ import LogsTab from '@/components/LogsTab';
 import SheetOverviewTab from '@/components/SheetOverviewTab';
 import Splash from '@/components/Splash';
 import Logo from '@/components/Logo';
-import PigMascot from '@/components/PigMascot';
 
 import { notifications } from '@mantine/notifications';
 
 function AppContent() {
   const [opened, { toggle }] = useDisclosure();
   const searchParams = useSearchParams();
-  const router = useRouter();
   const { colorScheme, toggleColorScheme } = useMantineColorScheme();
   const dark = colorScheme === 'dark';
-  
-  const activeTab = searchParams.get('tab') || 'dashboard';
-  const setActiveTab = (tab: string) => {
-    if (tab === 'dashboard') {
-      router.push('/');
-    } else {
-      router.push(`/?tab=${tab}`);
-    }
-  };
-  
-  const { 
-    fetchJobs, 
-    fetchConfig, 
-    authStatus, 
-    pendingJobs, 
-    isQueueRunning, 
+
+  const {
+    activeTab,
+    setActiveTab,
+    fetchJobs,
+    fetchConfig,
+    authStatus,
+    pendingJobs,
+    isQueueRunning,
     startQueue,
     notificationsList,
     unreadNotificationsCount,
@@ -63,6 +54,14 @@ function AppContent() {
     clearNotifications,
     sheetNames
   } = useAppStore();
+
+  // Sync initial tab from URL search params on mount
+  useEffect(() => {
+    const urlTab = searchParams.get('tab');
+    if (urlTab && urlTab !== activeTab) {
+      setActiveTab(urlTab);
+    }
+  }, [searchParams]);
 
   const handleStartQueue = async () => {
     if (isQueueRunning) {
@@ -394,16 +393,29 @@ function AppContent() {
 
         <AppShell.Main>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: '550px', width: '100%' }}>
-            {activeTab === 'dashboard' && <DashboardTab key="dashboard" />}
-            {activeTab === 'jobs' && <JobsTab key="jobs" />}
-            {activeTab === 'sheet-overview' && <SheetOverviewTab key="sheet-overview" />}
-            {activeTab === 'tools' && <ToolsTab key="tools" />}
-            {activeTab === 'confirmed' && <ConfirmedTab key="confirmed" />}
-            {activeTab === 'config' && <ConfigTab key="config" />}
-            {activeTab === 'logs' && <LogsTab key="logs" />}
+            <div style={{ display: activeTab === 'dashboard' ? 'block' : 'none' }}>
+              <DashboardTab />
+            </div>
+            <div style={{ display: activeTab === 'jobs' ? 'block' : 'none' }}>
+              <JobsTab />
+            </div>
+            <div style={{ display: activeTab === 'sheet-overview' ? 'block' : 'none' }}>
+              <SheetOverviewTab />
+            </div>
+            <div style={{ display: activeTab === 'tools' ? 'block' : 'none' }}>
+              <ToolsTab />
+            </div>
+            <div style={{ display: activeTab === 'confirmed' ? 'block' : 'none' }}>
+              <ConfirmedTab />
+            </div>
+            <div style={{ display: activeTab === 'config' ? 'block' : 'none' }}>
+              <ConfigTab />
+            </div>
+            <div style={{ display: activeTab === 'logs' ? 'block' : 'none' }}>
+              <LogsTab />
+            </div>
           </div>
         </AppShell.Main>
-        <PigMascot />
       </AppShell>
     </>
   );

@@ -1,7 +1,18 @@
 'use client';
-import { Paper, Title, Text, Tabs, TextInput, Textarea, Button, Table, Group, SimpleGrid, ActionIcon, MultiSelect, SegmentedControl, Collapse, Select, ThemeIcon } from '@mantine/core';
-import { IconUsers, IconLink, IconUpload, IconTag, IconRobot, IconSearch, IconPlus, IconTrash, IconSettings, IconTool, IconMail, IconTargetArrow } from '@tabler/icons-react';
-import { useState, useEffect } from 'react';
+import {
+  Paper, Title, Text, Tabs, TextInput, Textarea, Button,
+  Table, Group, SimpleGrid, ActionIcon, MultiSelect,
+  Collapse, Select, ThemeIcon, Box, Badge, NumberInput,
+  SegmentedControl, Stack, Tooltip, CopyButton
+} from '@mantine/core';
+import {
+  IconUsers, IconLink, IconUpload, IconTag, IconRobot,
+  IconSearch, IconPlus, IconTrash, IconSettings, IconTool,
+  IconMail, IconTargetArrow, IconChevronDown, IconChevronUp,
+  IconCopy, IconSparkles, IconLayersIntersect, IconClipboard,
+  IconEraser, IconArrowRight, IconCheck, IconExternalLink
+} from '@tabler/icons-react';
+import { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { notifications } from '@mantine/notifications';
 import { useDisclosure } from '@mantine/hooks';
@@ -11,84 +22,209 @@ import { useAppStore } from '@/store/useAppStore';
 import { useStreamTask } from '@/hooks/useStreamTask';
 import ProgressLog from './ProgressLog';
 
-const tabLabels: Record<string, string> = {
-  'customer-confirmed': 'Khách chốt',
-  'get-url': 'Tra link file',
-  'push-data': 'Push data',
-  'update-status': 'Cập nhật trạng thái',
-  'scrape-info': 'Tự động điền Info',
-  'add-single-tab': 'Thêm Tab Đơn Lẻ',
-  'insert-email': 'Điền Email',
-  'insert-target-url': 'Điền Target URL'
+// ─── Tool Themes Configuration ──────────────────────────────────────────────
+interface ToolMeta {
+  id: string;
+  label: string;
+  shortLabel: string;
+  icon: React.ComponentType<any>;
+  gradient: { from: string; to: string; deg: number };
+  color: string;
+  glowClass: string;
+  textClass: string;
+  description: string;
+}
+
+const TOOLS_CONFIG: Record<string, ToolMeta> = {
+  'customer-confirmed': {
+    id: 'customer-confirmed',
+    label: 'Tìm Khách Chốt',
+    shortLabel: 'Khách chốt',
+    icon: IconUsers,
+    gradient: { from: 'rose.6', to: 'pink.5', deg: 135 },
+    color: 'rose',
+    glowClass: 'ambient-glow-rose',
+    textClass: 'gradient-text-rose',
+    description: 'Quét tự động toàn bộ sheet để tìm các URL có trạng thái khách chốt và đối soát với file Google Sheets tương ứng trong Drive.',
+  },
+  'get-url': {
+    id: 'get-url',
+    label: 'Tra Cứu Link File',
+    shortLabel: 'Tra link file',
+    icon: IconLink,
+    gradient: { from: 'cyan.6', to: 'blue.5', deg: 135 },
+    color: 'cyan',
+    glowClass: 'ambient-glow-cyan',
+    textClass: 'gradient-text-cyan',
+    description: 'Tra cứu hàng loạt link Google Sheets theo danh sách tên file hoặc tên miền website.',
+  },
+  'push-data': {
+    id: 'push-data',
+    label: 'Push Data Đơn Lẻ',
+    shortLabel: 'Push data',
+    icon: IconUpload,
+    gradient: { from: 'teal.6', to: 'emerald.5', deg: 135 },
+    color: 'teal',
+    glowClass: 'ambient-glow-emerald',
+    textClass: 'gradient-text-emerald',
+    description: 'Gọi external API để lấy dữ liệu Excel và điền tự động vào đúng tab trong Google Sheets theo từng Set ID.',
+  },
+  'update-status': {
+    id: 'update-status',
+    label: 'Cập Nhật Trạng Thái',
+    shortLabel: 'Cập nhật TT',
+    icon: IconTag,
+    gradient: { from: 'amber.6', to: 'orange.5', deg: 135 },
+    color: 'orange',
+    glowClass: 'ambient-glow-amber',
+    textClass: 'gradient-text-amber',
+    description: 'Tìm kiếm danh sách URL trong Google Sheet và ghi chú trạng thái tiến độ vào cột chỉ định.',
+  },
+  'scrape-info': {
+    id: 'scrape-info',
+    label: 'AI Scrape & Điền Thông Tin',
+    shortLabel: 'Điền Info',
+    icon: IconRobot,
+    gradient: { from: 'violet.6', to: 'grape.5', deg: 135 },
+    color: 'grape',
+    glowClass: 'ambient-glow-violet',
+    textClass: 'gradient-text-violet',
+    description: 'Tự động cào dữ liệu doanh nghiệp từ website (Tên công ty, Hotline, Địa chỉ...) và ghi vào tab THÔNG TIN.',
+  },
+  'add-single-tab': {
+    id: 'add-single-tab',
+    label: 'Thêm Tab Dịch Vụ Đơn Lẻ',
+    shortLabel: 'Thêm Tab',
+    icon: IconPlus,
+    gradient: { from: 'indigo.6', to: 'blue.5', deg: 135 },
+    color: 'indigo',
+    glowClass: 'ambient-glow-indigo',
+    textClass: 'gradient-text-indigo',
+    description: 'Sao chép và tạo các tab dịch vụ đơn lẻ từ template chuẩn vào danh sách các file Google Sheets đang hoạt động.',
+  },
+  'insert-email': {
+    id: 'insert-email',
+    label: 'Điền Email & Bảo Mật',
+    shortLabel: 'Điền Email',
+    icon: IconMail,
+    gradient: { from: 'teal.6', to: 'cyan.5', deg: 135 },
+    color: 'teal',
+    glowClass: 'ambient-glow-teal',
+    textClass: 'gradient-text-teal',
+    description: 'Tự động tìm kiếm file Sheet và điền thông tin Gmail, Password, App Password, 2FA và Recovery vào tab THÔNG TIN.',
+  },
+  'insert-target-url': {
+    id: 'insert-target-url',
+    label: 'Điền Target URL',
+    shortLabel: 'Target URL',
+    icon: IconTargetArrow,
+    gradient: { from: 'pink.6', to: 'violet.5', deg: 135 },
+    color: 'pink',
+    glowClass: 'ambient-glow-fuchsia',
+    textClass: 'gradient-text-fuchsia',
+    description: 'Tự động tìm file Google Sheets tương ứng và điền URL đích vào ô B1 (TARGET) trong tab THÔNG TIN.',
+  },
 };
 
+// ─── Reusable Helper Components ─────────────────────────────────────────────
+
+/** Header bar with line count & quick actions for textareas */
+function InputToolbar({
+  text,
+  onClear,
+  onPasteSample,
+  sampleText,
+  label,
+  description,
+  required,
+}: {
+  text: string;
+  onClear: () => void;
+  onPasteSample?: () => void;
+  sampleText?: string;
+  label: string;
+  description?: string;
+  required?: boolean;
+}) {
+  const lineCount = text.split('\n').filter(l => l.trim()).length;
+
+  return (
+    <Group justify="space-between" align="flex-end" mb={6} wrap="wrap">
+      <div>
+        <Group gap={6} align="center">
+          <Text size="sm" fw={700}>
+            {label}
+            {required && <span style={{ color: 'var(--mantine-color-red-6)', marginLeft: 4 }}>*</span>}
+          </Text>
+          {lineCount > 0 && (
+            <Badge size="xs" variant="light" color="indigo" radius="md">
+              {lineCount} dòng
+            </Badge>
+          )}
+        </Group>
+        {description && (
+          <Text size="xs" c="dimmed" mt={1}>
+            {description}
+          </Text>
+        )}
+      </div>
+
+      <Group gap={6}>
+        {onPasteSample && (
+          <Tooltip label="Dán dữ liệu mẫu thử nghiệm" withArrow>
+            <Button
+              variant="subtle"
+              size="compact-xs"
+              color="gray"
+              leftSection={<IconClipboard size={12} />}
+              onClick={onPasteSample}
+            >
+              Mẫu thử
+            </Button>
+          </Tooltip>
+        )}
+        {text && (
+          <>
+            <CopyButton value={text}>
+              {({ copied, copy }) => (
+                <Tooltip label={copied ? 'Đã sao chép' : 'Sao chép toàn bộ'} withArrow>
+                  <ActionIcon size="xs" variant="subtle" color={copied ? 'teal' : 'gray'} onClick={copy}>
+                    {copied ? <IconCheck size={12} /> : <IconCopy size={12} />}
+                  </ActionIcon>
+                </Tooltip>
+              )}
+            </CopyButton>
+            <Tooltip label="Xóa toàn bộ nội dung" withArrow>
+              <ActionIcon size="xs" variant="subtle" color="red" onClick={onClear}>
+                <IconEraser size={12} />
+              </ActionIcon>
+            </Tooltip>
+          </>
+        )}
+      </Group>
+    </Group>
+  );
+}
+
+// ─── Main Component ──────────────────────────────────────────────────────────
 export default function ToolsTab() {
   const [activeSubTab, setActiveSubTab] = useState<string>('customer-confirmed');
   const [loading, setLoading] = useState(false);
+
+  const activeMeta = TOOLS_CONFIG[activeSubTab] || TOOLS_CONFIG['customer-confirmed'];
+  const ActiveIcon = activeMeta.icon;
+
+  // ── 1. Khách chốt ──
   const [ccSheetName, setCcSheetName] = useState('');
   const [ccResults, setCcResults] = useState<any[]>([]);
-  
+
+  // ── 2. Tra link file ──
   const [guItems, setGuItems] = useState('');
   const [guResults, setGuResults] = useState<any[]>([]);
 
+  // ── 3. Push data ──
   const { config } = useAppStore();
   const [pdRows, setPdRows] = useState<any[]>([{ sheetIdOrUrl: '', setId: '' }]);
-
-  // === Thêm Tab Đơn Lẻ ===
-  const [astUrlsOrIds, setAstUrlsOrIds] = useState('');
-  const [astServiceNames, setAstServiceNames] = useState<string[]>([]);
-  const [astCount, setAstCount] = useState<number | string>('');
-  const astStream = useStreamTask();
-
-  // === Điền Email ===
-  const [ieUrls, setIeUrls] = useState('');
-  const [ieEmailText, setIeEmailText] = useState('');
-  const [ieEntityMode, setIeEntityMode] = useState<string>('One');
-  const [ieDefaultRecovery, setIeDefaultRecovery] = useState('ilerarrewj7765754@hotmail.com');
-  const ieStream = useStreamTask();
-
-  // === Điền Target URL ===
-  const [ituUrls, setItuUrls] = useState('');
-  const ituStream = useStreamTask();
-
-  // === Scrape Info ===
-  const scrapeStream = useStreamTask();
-
-  const handleInsertTargetUrl = async () => {
-    if (!ituUrls.trim()) {
-      notifications.show({ title: 'Cảnh báo', message: 'Vui lòng nhập danh sách URL!', color: 'orange' });
-      return;
-    }
-    await ituStream.run('/api/tools/insert-target-url', { urls: ituUrls });
-    if (ituStream.isDone || true) {
-      // notifications are shown by the ProgressLog component
-    }
-  };
-
-  const handleInsertEmail = async () => {
-    if (!ieUrls.trim() || !ieEmailText.trim()) {
-      notifications.show({ title: 'Cảnh báo', message: 'Vui lòng nhập đầy đủ Danh sách URL và Nội dung Email!', color: 'orange' });
-      return;
-    }
-    await ieStream.run('/api/tools/insert-email', {
-      urls: ieUrls,
-      emailText: ieEmailText,
-      entityMode: ieEntityMode,
-      defaultRecovery: ieDefaultRecovery
-    });
-  };
-
-  const handleApiAddSingleTab = async () => {
-    if (!astUrlsOrIds || astServiceNames.length === 0 || !astCount) {
-      notifications.show({ title: 'Cảnh báo', message: 'Vui lòng điền đầy đủ thông tin!', color: 'orange' });
-      return;
-    }
-    await astStream.run('/api/tools/add-single-tab', {
-      urlsOrIds: astUrlsOrIds,
-      serviceNames: astServiceNames,
-      count: astCount
-    });
-  };
   const [pdApiBase, setPdApiBase] = useState('');
   const [pdApiKey, setPdApiKey] = useState('');
   const [inputMode, setInputMode] = useState<'manual' | 'bulk'>('manual');
@@ -96,66 +232,72 @@ export default function ToolsTab() {
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [advancedOpened, { toggle: toggleAdvanced }] = useDisclosure(false);
 
-  // Prefill API Key and Base from config
-  useEffect(() => {
-    if (config) {
-      if (!pdApiKey && config.pushDataApiKey) {
-        setPdApiKey(config.pushDataApiKey);
-      }
-      if (!pdApiBase && config.pushDataApiBase) {
-        setPdApiBase(config.pushDataApiBase);
-      }
-    }
-  }, [config, pdApiKey, pdApiBase]);
-
-  const handleBulkImport = () => {
-    const tasks = parseBulkText(bulkText);
-    if (tasks.length > 0) {
-      setPdRows(tasks);
-      notifications.show({
-        title: 'Nhập thành công',
-        message: `Đã tự động phân tích và thêm ${tasks.length} nhóm vào bảng!`,
-        color: 'teal'
-      });
-      setInputMode('manual');
-      setBulkText('');
-    } else {
-      notifications.show({
-        title: 'Thất bại',
-        message: 'Không tìm thấy ID bộ hoặc link nào hợp lệ trong nội dung!',
-        color: 'red'
-      });
-    }
-  };
-  
+  // ── 4. Cập nhật trạng thái ──
   const [usSheetName, setUsSheetName] = useState('');
   const [usStatusText, setUsStatusText] = useState('');
   const [usStatusCol, setUsStatusCol] = useState('');
   const [usUrls, setUsUrls] = useState('');
 
+  // ── 5. Scrape info ──
   const [siUrls, setSiUrls] = useState('');
   const [siSpreadsheetId, setSiSpreadsheetId] = useState('');
-  const [siResults, setSiResults] = useState<any[]>([]);
+  const scrapeStream = useStreamTask();
 
+  // ── 6. Thêm Tab Đơn Lẻ ──
+  const [astUrlsOrIds, setAstUrlsOrIds] = useState('');
+  const [astServiceNames, setAstServiceNames] = useState<string[]>([]);
+  const [astCount, setAstCount] = useState<number | string>('50');
+  const astStream = useStreamTask();
+
+  // ── 7. Điền Email ──
+  const [ieUrls, setIeUrls] = useState('');
+  const [ieEmailText, setIeEmailText] = useState('');
+  const [ieEntityMode, setIeEntityMode] = useState<string>('One');
+  const [ieDefaultRecovery, setIeDefaultRecovery] = useState('ilerarrewj7765754@hotmail.com');
+  const [ieFillMode, setIeFillMode] = useState<'1-1' | 'custom_n' | 'all_same'>('1-1');
+  const [ieSetsPerEmail, setIeSetsPerEmail] = useState<number>(2);
+  const ieStream = useStreamTask();
+
+  // ── 8. Điền Target URL ──
+  const [ituUrls, setItuUrls] = useState('');
+  const ituStream = useStreamTask();
+
+  // Prefill API config
+  useEffect(() => {
+    if (config) {
+      if (!pdApiKey && config.pushDataApiKey) setPdApiKey(config.pushDataApiKey);
+      if (!pdApiBase && config.pushDataApiBase) setPdApiBase(config.pushDataApiBase);
+    }
+  }, [config, pdApiKey, pdApiBase]);
+
+  // ── Calculations for Email Distribution Mode ──
+  const ieUrlLines = useMemo(() => ieUrls.split('\n').map(u => u.trim()).filter(Boolean), [ieUrls]);
+  const ieEmailLines = useMemo(() => ieEmailText.split('\n').map(l => l.trim()).filter(Boolean), [ieEmailText]);
+
+  const estimatedProcessedCount = useMemo(() => {
+    if (ieUrlLines.length === 0 || ieEmailLines.length === 0) return 0;
+    if (ieFillMode === 'all_same') return ieUrlLines.length;
+    if (ieFillMode === 'custom_n') {
+      const n = Math.max(1, ieSetsPerEmail || 2);
+      return Math.min(ieUrlLines.length, ieEmailLines.length * n);
+    }
+    return Math.min(ieUrlLines.length, ieEmailLines.length);
+  }, [ieUrlLines, ieEmailLines, ieFillMode, ieSetsPerEmail]);
+
+  // ── Handlers ──
   const searchConfirmed = async () => {
     setLoading(true);
     try {
       const res = await axios.post('/api/tools/customer-confirmed', { sheetName: ccSheetName });
       const results = res.data.results || [];
       setCcResults(results);
-      if (results.length > 0) {
-        notifications.show({
-          title: 'Khách chốt mới 🎯',
-          message: `Đã quét và tìm thấy ${results.length} khách hàng ở trạng thái chốt đơn!`,
-          color: 'teal',
-        });
-      } else {
-        notifications.show({
-          title: 'Kết quả',
-          message: 'Không tìm thấy khách hàng nào ở trạng thái chốt đơn.',
-          color: 'blue',
-        });
-      }
+      notifications.show({
+        title: results.length > 0 ? 'Khách chốt mới 🎯' : 'Kết quả',
+        message: results.length > 0
+          ? `Tìm thấy ${results.length} khách hàng ở trạng thái chốt đơn!`
+          : 'Không tìm thấy khách hàng nào ở trạng thái chốt đơn.',
+        color: results.length > 0 ? 'teal' : 'blue',
+      });
     } catch (e: any) {
       notifications.show({ title: 'Lỗi', message: e.response?.data?.error || e.message, color: 'red' });
     } finally {
@@ -182,28 +324,12 @@ export default function ToolsTab() {
       const groups = pdRows
         .filter(r => r.sheetIdOrUrl && r.setId)
         .map(r => ({ sheetIdOrUrl: r.sheetIdOrUrl.trim(), setId: r.setId.trim() }));
-      
       if (groups.length === 0) {
-        notifications.show({ 
-          title: 'Cảnh báo', 
-          message: 'Vui lòng nhập ít nhất một nhiệm vụ hợp lệ (có đủ Sheet/URL và Set ID)!', 
-          color: 'orange' 
-        });
+        notifications.show({ title: 'Cảnh báo', message: 'Vui lòng nhập ít nhất một nhiệm vụ hợp lệ!', color: 'orange' });
         return;
       }
-
-      await axios.post('/api/tools/push-data-groups', { 
-        apiKey: pdApiKey, 
-        apiBase: pdApiBase, 
-        groups,
-        services: selectedServices
-      });
-      notifications.show({ 
-        title: 'Đã tạo Job', 
-        message: `Đã tạo job push data cho ${groups.length} nhóm thành công! Bạn có thể xem logs ở tab Terminal Logs.`, 
-        color: 'teal',
-        autoClose: 8000
-      });
+      await axios.post('/api/tools/push-data-groups', { apiKey: pdApiKey, apiBase: pdApiBase, groups, services: selectedServices });
+      notifications.show({ title: 'Đã tạo Job', message: `Đã tạo job push data cho ${groups.length} nhóm!`, color: 'teal', autoClose: 8000 });
     } catch (e: any) {
       notifications.show({ title: 'Lỗi', message: e.response?.data?.error || e.message, color: 'red' });
     } finally {
@@ -233,472 +359,874 @@ export default function ToolsTab() {
     await scrapeStream.run('/api/tools/scrape-info', { urls, spreadsheetId: siSpreadsheetId });
   };
 
+  const handleApiAddSingleTab = async () => {
+    if (!astUrlsOrIds || astServiceNames.length === 0 || !astCount) {
+      notifications.show({ title: 'Cảnh báo', message: 'Vui lòng điền đầy đủ thông tin!', color: 'orange' });
+      return;
+    }
+    await astStream.run('/api/tools/add-single-tab', { urlsOrIds: astUrlsOrIds, serviceNames: astServiceNames, count: astCount });
+  };
+
+  const handleInsertEmail = async () => {
+    if (!ieUrls.trim() || !ieEmailText.trim()) {
+      notifications.show({ title: 'Cảnh báo', message: 'Vui lòng nhập đầy đủ danh sách URL và Email!', color: 'orange' });
+      return;
+    }
+
+    await ieStream.run('/api/tools/insert-email', {
+      urls: ieUrls,
+      emailText: ieEmailText,
+      entityMode: ieEntityMode,
+      defaultRecovery: ieDefaultRecovery,
+      fillMode: ieFillMode,
+      setsPerEmail: ieSetsPerEmail,
+    });
+  };
+
+  const handleInsertTargetUrl = async () => {
+    if (!ituUrls.trim()) {
+      notifications.show({ title: 'Cảnh báo', message: 'Vui lòng nhập danh sách URL!', color: 'orange' });
+      return;
+    }
+    await ituStream.run('/api/tools/insert-target-url', { urls: ituUrls });
+  };
+
+  const handleBulkImport = () => {
+    const tasks = parseBulkText(bulkText);
+    if (tasks.length > 0) {
+      setPdRows(tasks);
+      notifications.show({ title: 'Nhập thành công', message: `Đã phân tích và thêm ${tasks.length} nhóm!`, color: 'teal' });
+      setInputMode('manual');
+      setBulkText('');
+    } else {
+      notifications.show({ title: 'Thất bại', message: 'Không tìm thấy ID bộ hoặc link hợp lệ!', color: 'red' });
+    }
+  };
+
   return (
-    <>
-      <Group gap="sm" mb="lg">
-        <ThemeIcon color="indigo" variant="light" size={40} radius="md">
-          <IconTool size="1.6rem" stroke={1.5} />
-        </ThemeIcon>
-        <div>
-          <Title order={2}>Công cụ tự động hóa</Title>
-          <Text size="xs" c="dimmed">Sử dụng các công cụ hỗ trợ để quét khách hàng, cập nhật trạng thái, điền thông tin và thêm tab dịch vụ</Text>
-        </div>
-      </Group>
+    <Stack gap="xl">
+      {/* ── Top Multi-tool Navigation Pills (Raycast Style) ──────────────── */}
+      <Paper
+        p={6}
+        radius="xl"
+        withBorder
+        style={{
+          background: 'var(--surface-bg)',
+          backdropFilter: 'blur(10px)',
+        }}
+      >
+        <Group gap={4} wrap="wrap" justify="space-between">
+          {Object.values(TOOLS_CONFIG).map((tool) => {
+            const IconComp = tool.icon;
+            const isActive = activeSubTab === tool.id;
 
-      <Tabs value={activeSubTab} onChange={(val) => setActiveSubTab(val || 'customer-confirmed')} keepMounted={false}>
-        <Paper shadow="sm" p={0} radius="md" withBorder mb="lg" style={{ overflow: 'visible' }}>
-          <Tabs.List style={{ 
-            borderBottom: 'none', 
-            padding: '12px 16px',
-            gap: '8px'
-          }}>
-            <Tabs.Tab value="customer-confirmed" leftSection={<IconUsers size={16} />} style={{ fontWeight: 600 }}>Khách chốt</Tabs.Tab>
-            <Tabs.Tab value="get-url" leftSection={<IconLink size={16} />} style={{ fontWeight: 600 }}>Tra link file</Tabs.Tab>
-            <Tabs.Tab value="push-data" leftSection={<IconUpload size={16} />} style={{ fontWeight: 600 }}>Push data</Tabs.Tab>
-            <Tabs.Tab value="update-status" leftSection={<IconTag size={16} />} style={{ fontWeight: 600 }}>Update trạng thái</Tabs.Tab>
-            <Tabs.Tab value="scrape-info" leftSection={<IconRobot size={16} />} style={{ fontWeight: 600 }}>Tự động điền Info</Tabs.Tab>
-            <Tabs.Tab value="add-single-tab" leftSection={<IconPlus size={16} />} style={{ fontWeight: 600 }}>Thêm Tab Đơn Lẻ</Tabs.Tab>
-            <Tabs.Tab value="insert-email" leftSection={<IconMail size={16} />} style={{ fontWeight: 600 }}>Điền Email</Tabs.Tab>
-            <Tabs.Tab value="insert-target-url" leftSection={<IconTargetArrow size={16} />} style={{ fontWeight: 600 }}>Điền Target URL</Tabs.Tab>
-          </Tabs.List>
-        </Paper>
-
-        <Paper shadow="sm" p="md" radius="md" withBorder mih={480}>
-          <Tabs.Panel value="customer-confirmed">
-            <Title order={3} mb="xs">Tìm URL khách chốt</Title>
-            <Text c="dimmed" size="sm" mb="xl">Quét sheet, tìm URL có trạng thái "khách chốt" và match với file Drive tương ứng.</Text>
-            
-            <Group align="flex-end" gap="md" mb="xl">
-              <div style={{ flex: 1, maxWidth: 400 }}>
-                <SheetSelector label="Tên Sheet" required value={ccSheetName} onChange={setCcSheetName} />
-              </div>
-              <Button variant="filled" color="indigo" radius="md" leftSection={<IconSearch size={16} />} onClick={searchConfirmed} loading={loading}>
-                Tìm khách chốt
+            return (
+              <Button
+                key={tool.id}
+                variant={isActive ? 'gradient' : 'subtle'}
+                gradient={isActive ? tool.gradient : undefined}
+                color={isActive ? undefined : 'gray'}
+                size="sm"
+                radius="lg"
+                fw={isActive ? 700 : 600}
+                leftSection={<IconComp size={16} />}
+                onClick={() => setActiveSubTab(tool.id)}
+                style={{
+                  flex: '1 1 auto',
+                  minWidth: 120,
+                  transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                  boxShadow: isActive ? `0 4px 14px var(--glow-${tool.color})` : 'none',
+                }}
+              >
+                {tool.shortLabel}
               </Button>
-            </Group>
-            
+            );
+          })}
+        </Group>
+      </Paper>
+
+      {/* ── Active Tool Hero Banner with Ambient Glow ───────────────────── */}
+      <Paper
+        p="xl"
+        radius="lg"
+        className={`glass-panel ${activeMeta.glowClass}`}
+        style={{
+          borderLeft: `4px solid var(--mantine-color-${activeMeta.color}-6)`,
+        }}
+      >
+        <Group justify="space-between" align="flex-start" wrap="wrap">
+          <Group gap="md" align="center">
+            <ThemeIcon
+              size={54}
+              radius="xl"
+              variant="gradient"
+              gradient={activeMeta.gradient}
+              style={{
+                boxShadow: `0 6px 20px var(--glow-${activeMeta.color})`,
+                flexShrink: 0,
+              }}
+            >
+              <ActiveIcon size="1.8rem" stroke={1.6} />
+            </ThemeIcon>
+            <div>
+              <Group gap="xs" align="center">
+                <Title order={2} fw={800} style={{ letterSpacing: '-0.5px' }}>
+                  {activeMeta.label}
+                </Title>
+                <Badge variant="dot" color={activeMeta.color} size="sm">
+                  Live Engine
+                </Badge>
+              </Group>
+              <Text size="sm" c="dimmed" mt={4} maw={750} style={{ lineHeight: 1.5 }}>
+                {activeMeta.description}
+              </Text>
+            </div>
+          </Group>
+        </Group>
+      </Paper>
+
+      {/* ── Tool Panel Content ─────────────────────────────────────────── */}
+      <Box style={{ minHeight: 520 }}>
+
+        {/* ════════ 1. KHÁCH CHỐT ════════ */}
+        {activeSubTab === 'customer-confirmed' && (
+          <Stack gap="lg">
+            <Paper p="xl" radius="lg" className="glass-panel">
+              <Group align="flex-end" gap="md">
+                <Box style={{ flex: 1, maxWidth: 460 }}>
+                  <SheetSelector label="Chọn Sheet tháng cần quét" required value={ccSheetName} onChange={setCcSheetName} />
+                </Box>
+                <Button
+                  variant="gradient"
+                  gradient={activeMeta.gradient}
+                  size="md"
+                  radius="md"
+                  fw={700}
+                  leftSection={<IconSearch size={18} />}
+                  onClick={searchConfirmed}
+                  loading={loading}
+                  style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
+                >
+                  Bắt đầu quét khách chốt
+                </Button>
+              </Group>
+            </Paper>
+
             {ccResults.length > 0 && (
-              <Table mt="xl" striped withTableBorder>
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>URL</Table.Th>
-                    <Table.Th>Sheet Name</Table.Th>
-                    <Table.Th>Link Sheet</Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {ccResults.map((r, i) => (
-                    <Table.Tr key={i}>
-                      <Table.Td style={{ wordBreak: 'break-all' }}>{r.url}</Table.Td>
-                      <Table.Td>{r.sheetName}</Table.Td>
-                      <Table.Td>{r.sheetUrl ? <a href={r.sheetUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--mantine-color-indigo-filled)' }}>🔗 Mở file</a> : 'Chưa có'}</Table.Td>
+              <Paper p="xl" radius="lg" className="glass-panel">
+                <Group justify="space-between" mb="md">
+                  <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: 0.8 }}>
+                    Kết quả tìm thấy ({ccResults.length} khách hàng)
+                  </Text>
+                  <Badge color="rose" variant="light" size="md">
+                    {ccResults.filter(r => r.sheetUrl).length} đã đối soát file
+                  </Badge>
+                </Group>
+                <Table striped highlightOnHover withTableBorder>
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th style={{ fontWeight: 700 }}>URL Website Khách</Table.Th>
+                      <Table.Th style={{ fontWeight: 700 }}>Tên Sheet (K)</Table.Th>
+                      <Table.Th style={{ fontWeight: 700, width: 160 }}>Link Google Sheet</Table.Th>
                     </Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
-            )}
-          </Tabs.Panel>
-
-          <Tabs.Panel value="get-url">
-            <Title order={3} mb="xs">Tra link file theo tên</Title>
-            <Text c="dimmed" size="sm" mb="xl">Nhập danh sách tên file (mỗi dòng 1 tên), tìm URL Google Sheets trong Drive.</Text>
-            
-            <Textarea label="Danh sách tên file" placeholder="Nhập danh sách tên file, mỗi file một dòng..." rows={8} required mb="md" value={guItems} onChange={(e) => setGuItems(e.target.value)} />
-            <Button variant="filled" color="indigo" radius="md" leftSection={<IconSearch size={16} />} onClick={getUrls} loading={loading} mb="xl">
-              Tìm URLs
-            </Button>
-            
-            {guResults.length > 0 && (
-              <Table mt="xl" striped withTableBorder>
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>Tên file</Table.Th>
-                    <Table.Th>URL</Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {guResults.map((r, i) => (
-                    <Table.Tr key={i}>
-                      <Table.Td>{r.name}</Table.Td>
-                      <Table.Td>{r.url ? <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--mantine-color-indigo-filled)', wordBreak: 'break-all' }}>{r.url}</a> : <Text c="red" size="sm" fw={500}>Không tìm thấy</Text>}</Table.Td>
-                    </Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
-            )}
-          </Tabs.Panel>
-
-          <Tabs.Panel value="push-data">
-            <Title order={3} mb="xs">Push data vào Google Sheets</Title>
-            <Text c="dimmed" size="sm" mb="xl">Gọi external API lấy dữ liệu Excel, fill vào đúng tab trong Google Sheets.</Text>
-            
-            {/* Advanced config collapse */}
-            <Group justify="flex-end" mb="md">
-              <Button variant="subtle" size="xs" color="gray" leftSection={<IconSettings size={14} />} onClick={toggleAdvanced}>
-                {advancedOpened ? 'Ẩn cấu hình nâng cao' : 'Hiện cấu hình nâng cao (API Key / Base URL)'}
-              </Button>
-            </Group>
-            
-            <Collapse in={advancedOpened}>
-              <Paper shadow="xs" p="md" radius="md" withBorder mb="md">
-                <SimpleGrid cols={{ base: 1, sm: 2 }} gap="md">
-                  <TextInput label="API Key" placeholder="Nhập API Key..." value={pdApiKey} onChange={e => setPdApiKey(e.target.value)} />
-                  <TextInput label="API Base URL" placeholder="https://api.example.com" value={pdApiBase} onChange={e => setPdApiBase(e.target.value)} />
-                </SimpleGrid>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    {ccResults.map((r, i) => (
+                      <Table.Tr key={i}>
+                        <Table.Td style={{ wordBreak: 'break-all', fontSize: 13, fontWeight: 500 }}>{r.url}</Table.Td>
+                        <Table.Td style={{ fontSize: 13 }}>{r.sheetName}</Table.Td>
+                        <Table.Td>
+                          {r.sheetUrl ? (
+                            <Button
+                              component="a"
+                              href={r.sheetUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              size="compact-xs"
+                              variant="light"
+                              color="rose"
+                              rightSection={<IconExternalLink size={12} />}
+                            >
+                              Mở File
+                            </Button>
+                          ) : (
+                            <Badge color="gray" variant="subtle" size="sm">Chưa có file</Badge>
+                          )}
+                        </Table.Td>
+                      </Table.Tr>
+                    ))}
+                  </Table.Tbody>
+                </Table>
               </Paper>
-            </Collapse>
+            )}
+          </Stack>
+        )}
+
+        {/* ════════ 2. TRA LINK FILE ════════ */}
+        {activeSubTab === 'get-url' && (
+          <Stack gap="lg">
+            <Paper p="xl" radius="lg" className="glass-panel">
+              <InputToolbar
+                label="Danh sách tên file hoặc tên miền"
+                description="Mỗi dòng một tên file (ví dụ: visavietnamonline.org, enterhome.com.vn...)"
+                required
+                text={guItems}
+                onClear={() => setGuItems('')}
+                onPasteSample={() => setGuItems("visavietnamonline.org\nvisaonlinevietnam.com\nenterhome.com.vn")}
+              />
+              <Textarea
+                placeholder={"visavietnamonline.org\nvisaonlinevietnam.com\nenterhome.com.vn"}
+                rows={8}
+                value={guItems}
+                onChange={(e) => setGuItems(e.target.value)}
+                className="code-editor-area"
+                mb="md"
+              />
+              <Button
+                variant="gradient"
+                gradient={activeMeta.gradient}
+                size="md"
+                radius="md"
+                fw={700}
+                leftSection={<IconSearch size={18} />}
+                onClick={getUrls}
+                loading={loading}
+                style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
+              >
+                Tra cứu URLs trên Google Drive
+              </Button>
+            </Paper>
+
+            {guResults.length > 0 && (
+              <Paper p="xl" radius="lg" className="glass-panel">
+                <Text size="xs" fw={700} tt="uppercase" c="dimmed" mb="md" style={{ letterSpacing: 0.8 }}>
+                  Kết quả tra cứu ({guResults.length} file)
+                </Text>
+                <Table striped highlightOnHover withTableBorder>
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th style={{ fontWeight: 700 }}>Tên file / Domain</Table.Th>
+                      <Table.Th style={{ fontWeight: 700 }}>Liên kết Google Sheets</Table.Th>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    {guResults.map((r, i) => (
+                      <Table.Tr key={i}>
+                        <Table.Td style={{ fontSize: 13, fontWeight: 600 }}>{r.name}</Table.Td>
+                        <Table.Td>
+                          {r.url ? (
+                            <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--mantine-color-cyan-filled)', fontSize: 13, wordBreak: 'break-all' }}>
+                              🔗 {r.url}
+                            </a>
+                          ) : (
+                            <Badge color="red" variant="light" size="sm">Không tìm thấy file</Badge>
+                          )}
+                        </Table.Td>
+                      </Table.Tr>
+                    ))}
+                  </Table.Tbody>
+                </Table>
+              </Paper>
+            )}
+          </Stack>
+        )}
+
+        {/* ════════ 3. PUSH DATA ════════ */}
+        {activeSubTab === 'push-data' && (
+          <Stack gap="lg">
+            {/* Advanced Settings Drawer */}
+            <Paper p="md" radius="lg" className="glass-panel">
+              <Group justify="space-between" align="center">
+                <Group gap="xs">
+                  <IconSettings size={18} color="var(--mantine-color-teal-6)" />
+                  <Text size="sm" fw={700}>Cấu hình kết nối API Server</Text>
+                </Group>
+                <Button variant="subtle" size="xs" color="gray" onClick={toggleAdvanced} rightSection={advancedOpened ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />}>
+                  {advancedOpened ? 'Thu gọn' : 'Chỉnh sửa'}
+                </Button>
+              </Group>
+              {advancedOpened && (
+                <Box mt="md" pt="md" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+                  <SimpleGrid cols={{ base: 1, sm: 2 }} mb="sm">
+                    <TextInput label="API Key" placeholder="Nhập API Key..." value={pdApiKey} onChange={e => setPdApiKey(e.target.value)} size="md" />
+                    <TextInput label="API Base URL" placeholder="https://api.example.com" value={pdApiBase} onChange={e => setPdApiBase(e.target.value)} size="md" />
+                  </SimpleGrid>
+                </Box>
+              )}
+            </Paper>
 
             {config?.nameMap && (
-              <MultiSelect
-                label="Chọn Dịch vụ chạy Push Data"
-                placeholder="-- Mặc định chạy tất cả các dịch vụ khớp --"
-                data={Object.keys(config.nameMap)}
-                value={selectedServices}
-                onChange={setSelectedServices}
-                mb="lg"
-                clearable
-                searchable
-              />
-            )}
-
-            {/* Segmented Control Mode Selection */}
-            <SegmentedControl
-              value={inputMode}
-              onChange={(val) => setInputMode(val as 'manual' | 'bulk')}
-              data={[
-                { label: 'Nhập thủ công (Dạng bảng)', value: 'manual' },
-                { label: 'Nhập nhanh nhiều nhóm (Bulk Import)', value: 'bulk' },
-              ]}
-              mb="lg"
-              fullWidth
-            />
-
-            {inputMode === 'bulk' && (
-              <Paper shadow="xs" p="md" radius="md" withBorder mb="xl" style={{ backgroundColor: 'rgba(77, 171, 247, 0.05)' }}>
-                <Text fw={600} size="sm" mb="xs">Dán nội dung chứa ID bộ và Link/URL</Text>
-                <Text size="xs" c="dimmed" mb="md">
-                  Bạn có thể dán danh sách ngăn cách bởi dấu gạch đứng (|), dấu phẩy, dấu chấm phẩy hoặc khoảng trắng (Ví dụ: <b>ID bộ | Link Sheet hoặc ID Sheet</b>), hệ thống sẽ tự động ghép cặp.
-                </Text>
-                <Textarea 
-                  placeholder="Ví dụ 1 (Định dạng ID | URL Sheet):&#10;019e2eba-bede-763d-9152-3c76ad000fee | https://docs.google.com/spreadsheets/d/1gQwCLvj...&#10;&#10;Ví dụ 2 (Định dạng ID | URL Website):&#10;019e2eba-bede-763d-9152-3c76ad000fee | https://enterhome.com.vn/du-an-van-phong&#10;&#10;Ví dụ 3 (Tin nhắn mẫu):&#10;019e2eba-bede-763d-9152-3c76ad000fee&#10;https://enterhome.com.vn/du-an-van-phong" 
-                  rows={10}
-                  value={bulkText}
-                  onChange={(e) => setBulkText(e.target.value)}
-                  mb="md"
-                />
-                <Group justify="flex-end">
-                  <Button variant="filled" color="indigo" radius="md" onClick={handleBulkImport}>
-                    Phân tích & Thêm vào danh sách
-                  </Button>
-                </Group>
-              </Paper>
-            )}
-
-            {inputMode === 'manual' && (
-              <Paper shadow="xs" p="md" radius="md" withBorder mb="xl">
-                <Group justify="space-between" mb="md">
-                  <Text fw={600} size="sm">Danh sách Tasks cần chạy ({pdRows.length})</Text>
-                  {pdRows.length > 0 && (
-                    <Button variant="light" color="red" radius="md" size="xs" onClick={() => setPdRows([])}>
-                      Xóa tất cả
-                    </Button>
-                  )}
-                </Group>
-
-                {pdRows.length === 0 ? (
-                  <Text c="dimmed" fs="italic" py="xl" ta="center">
-                    Chưa có dòng dữ liệu nào. Hãy thêm dòng mới hoặc chuyển sang tab &quot;Nhập nhanh&quot; để dán hàng loạt.
-                  </Text>
-                ) : (
-                  <Table striped withTableBorder mb="md">
-                    <Table.Thead>
-                      <Table.Tr>
-                        <Table.Th style={{ width: '50px' }}>#</Table.Th>
-                        <Table.Th>URL Web / Link Sheet / ID Sheet</Table.Th>
-                        <Table.Th style={{ width: '320px' }}>ID bộ dữ liệu (Set ID)</Table.Th>
-                        <Table.Th style={{ width: '70px', textAlign: 'center' }}>Xóa</Table.Th>
-                      </Table.Tr>
-                    </Table.Thead>
-                    <Table.Tbody>
-                      {pdRows.map((r, i) => (
-                        <Table.Tr key={i}>
-                          <Table.Td style={{ verticalAlign: 'middle', fontWeight: 500 }}>{i + 1}</Table.Td>
-                          <Table.Td style={{ verticalAlign: 'middle' }}>
-                            <TextInput
-                              placeholder="Dán link Google Sheets, ID, hoặc URL website..."
-                              value={r.sheetIdOrUrl || ''}
-                              onChange={(e) => {
-                                const n = [...pdRows];
-                                n[i].sheetIdOrUrl = e.target.value;
-                                setPdRows(n);
-                              }}
-                              variant="unstyled"
-                              style={{ borderBottom: '1px dashed #dee2e6' }}
-                            />
-                          </Table.Td>
-                          <Table.Td style={{ verticalAlign: 'middle' }}>
-                            <TextInput
-                              placeholder="Nhập ID bộ (uuid)..."
-                              value={r.setId || ''}
-                              onChange={(e) => {
-                                const n = [...pdRows];
-                                n[i].setId = e.target.value;
-                                setPdRows(n);
-                              }}
-                              variant="unstyled"
-                              style={{ borderBottom: '1px dashed #dee2e6' }}
-                            />
-                          </Table.Td>
-                          <Table.Td style={{ verticalAlign: 'middle', textAlign: 'center' }}>
-                            <ActionIcon color="red" variant="subtle" onClick={() => setPdRows(pdRows.filter((_, idx) => idx !== i))}>
-                              <IconTrash size={16} />
-                            </ActionIcon>
-                          </Table.Td>
-                        </Table.Tr>
-                      ))}
-                    </Table.Tbody>
-                  </Table>
-                )}
-
-                <Group justify="space-between" mt="md">
-                  <Button variant="default" radius="md" leftSection={<IconPlus size={16}/>} onClick={() => setPdRows([...pdRows, { sheetIdOrUrl: '', setId: '' }])}>
-                    Thêm dòng nhiệm vụ
-                  </Button>
-                  {pdRows.length > 0 && (
-                    <Button variant="filled" color="indigo" radius="md" leftSection={<IconUpload size={16} />} onClick={pushData} loading={loading}>
-                      Bắt đầu push ({pdRows.length} jobs)
-                    </Button>
-                  )}
-                </Group>
-              </Paper>
-            )}
-          </Tabs.Panel>
-
-          <Tabs.Panel value="update-status">
-            <Title order={3} mb="xs">Cập nhật trạng thái URL</Title>
-            <Text c="dimmed" size="sm" mb="xl">Tìm URL trong sheet và đánh dấu trạng thái vào cột chỉ định.</Text>
-            
-            <SimpleGrid cols={{ base: 1, sm: 2 }} mb="md" gap="md">
-              <SheetSelector label="Tên Sheet" required value={usSheetName} onChange={setUsSheetName} />
-              <div />
-              <TextInput label="Nội dung trạng thái" placeholder="Mặc định: Đang chạy" value={usStatusText} onChange={e => setUsStatusText(e.target.value)} />
-              <TextInput label="Cột ghi (VD: L, M)" placeholder="Mặc định: L" value={usStatusCol} onChange={e => setUsStatusCol(e.target.value)} />
-            </SimpleGrid>
-            
-            <Textarea label="Danh sách URLs" placeholder="Nhập danh sách URL cần cập nhật, mỗi URL một dòng..." rows={6} required mb="md" value={usUrls} onChange={e => setUsUrls(e.target.value)} />
-            <Button variant="filled" color="indigo" radius="md" leftSection={<IconTag size={16} />} onClick={updateStatus} loading={loading}>
-              Cập nhật trạng thái
-            </Button>
-          </Tabs.Panel>
-
-          <Tabs.Panel value="scrape-info">
-            <Title order={3} mb="xs">Scrape & Điền Thông tin</Title>
-            <Text c="dimmed" size="sm" mb="xl">Điền URL để tự động lấy thông tin doanh nghiệp và điền vào tab "THÔNG TIN".</Text>
-            
-            <Textarea label="Danh sách URLs" description="Mỗi dòng 1 link" placeholder="https://..." rows={6} required mb="md" value={siUrls} onChange={e => setSiUrls(e.target.value)} />
-            <DriveFileSelector label="Chọn File Spreadsheet" description="Tùy chọn - để trống = tự tìm theo URL" value={siSpreadsheetId} onChange={setSiSpreadsheetId} />
-            
-            <Button variant="filled" color="indigo" radius="md" leftSection={<IconRobot size={16} />} onClick={scrapeInfo} loading={scrapeStream.loading} mt="lg" mb="md">
-              Bắt đầu tự động điền
-            </Button>
-            <ProgressLog loading={scrapeStream.loading} progress={scrapeStream.progress} logs={scrapeStream.logs} isDone={scrapeStream.isDone} />
-          </Tabs.Panel>
-
-          <Tabs.Panel value="add-single-tab">
-            <Title order={3} mb="xs">Thêm Tab Dịch Vụ Đơn Lẻ (Hàng loạt)</Title>
-            <Text c="dimmed" size="sm" mb="xl">Thêm các tab dịch vụ mới từ template vào các file Google Sheets đã tạo (dựa theo URL website hoặc link Google Sheets).</Text>
-            
-            <Textarea
-              label="Danh sách Đường dẫn (URL website / Link Google Sheets / ID)"
-              description="Nhập mỗi đường dẫn trên một dòng"
-              required 
-              placeholder="Ví dụ:&#10;https://tuongphatda.vn/&#10;https://docs.google.com/spreadsheets/d/...&#10;019e2eba-bede-763d-9152-3c76ad000fee"
-              rows={6}
-              value={astUrlsOrIds}
-              onChange={e => setAstUrlsOrIds(e.target.value)}
-              mb="md"
-            />
-
-            <SimpleGrid cols={{ base: 1, sm: 2 }} mb="md" gap="md">
-              {config?.nameMap && (
+              <Paper p="md" radius="lg" className="glass-panel">
                 <MultiSelect
-                  label="Chọn loại dịch vụ"
-                  placeholder="Chọn một hoặc nhiều dịch vụ..."
-                  required
+                  label="Bộ lọc Dịch vụ Push Data"
+                  description="Chọn cụ thể hoặc để trống để chạy tất cả dịch vụ phù hợp"
+                  placeholder="Tất cả dịch vụ"
                   data={Object.keys(config.nameMap)}
-                  value={astServiceNames}
-                  onChange={setAstServiceNames}
+                  value={selectedServices}
+                  onChange={setSelectedServices}
                   clearable
                   searchable
+                  size="md"
                 />
+              </Paper>
+            )}
+
+            {/* Input Mode Selector */}
+            <Paper p="xl" radius="lg" className="glass-panel">
+              <SegmentedControl
+                value={inputMode}
+                onChange={(val) => setInputMode(val as 'manual' | 'bulk')}
+                data={[
+                  { label: '📋 Nhập dòng thủ công', value: 'manual' },
+                  { label: '⚡ Dán hàng loạt (Bulk Import)', value: 'bulk' },
+                ]}
+                fullWidth
+                size="sm"
+                mb="lg"
+              />
+
+              {inputMode === 'bulk' && (
+                <>
+                  <InputToolbar
+                    label="Dán danh sách ID bộ và Link Sheet"
+                    description="Định dạng hỗ trợ: ID Bộ | Link Sheet (ngăn cách bởi |, tab, dấu phẩy)"
+                    required
+                    text={bulkText}
+                    onClear={() => setBulkText('')}
+                    onPasteSample={() => setBulkText("019e2eba-bede-763d-9152-3c76ad000fee | https://enterhome.com.vn/du-an-van-phong\n019e2eba-bede-763d-9152-3c76ad000fee | https://docs.google.com/spreadsheets/d/1gQwCLvj...")}
+                  />
+                  <Textarea
+                    placeholder={"019e2eba-bede-763d-9152-3c76ad000fee | https://enterhome.com.vn/du-an-van-phong"}
+                    rows={8}
+                    value={bulkText}
+                    onChange={(e) => setBulkText(e.target.value)}
+                    className="code-editor-area"
+                    mb="md"
+                  />
+                  <Button
+                    variant="gradient"
+                    gradient={activeMeta.gradient}
+                    size="md"
+                    radius="md"
+                    fw={700}
+                    leftSection={<IconCopy size={18} />}
+                    onClick={handleBulkImport}
+                  >
+                    Phân tích & Nạp vào danh sách
+                  </Button>
+                </>
               )}
-              <TextInput
-                label="Số lượng (Ví dụ: 50, 100...)"
+
+              {inputMode === 'manual' && (
+                <>
+                  <Group justify="space-between" mb="md" align="center">
+                    <Text size="sm" fw={700}>
+                      Danh sách nhiệm vụ ({pdRows.length})
+                    </Text>
+                    {pdRows.length > 0 && (
+                      <Button variant="subtle" color="red" size="xs" onClick={() => setPdRows([])}>
+                        Xóa tất cả
+                      </Button>
+                    )}
+                  </Group>
+
+                  {pdRows.length === 0 ? (
+                    <Text c="dimmed" fs="italic" py="xl" ta="center" size="sm">
+                      Chưa có dòng nào. Bấm &quot;Thêm dòng&quot; hoặc dùng tab Bulk Import.
+                    </Text>
+                  ) : (
+                    <Table striped withTableBorder highlightOnHover mb="md">
+                      <Table.Thead>
+                        <Table.Tr>
+                          <Table.Th style={{ width: 45, fontWeight: 700 }}>#</Table.Th>
+                          <Table.Th style={{ fontWeight: 700 }}>URL Website / Link Google Sheet / ID</Table.Th>
+                          <Table.Th style={{ width: 330, fontWeight: 700 }}>Set ID (UUID)</Table.Th>
+                          <Table.Th style={{ width: 60, textAlign: 'center', fontWeight: 700 }}>Xóa</Table.Th>
+                        </Table.Tr>
+                      </Table.Thead>
+                      <Table.Tbody>
+                        {pdRows.map((r, i) => (
+                          <Table.Tr key={i}>
+                            <Table.Td style={{ verticalAlign: 'middle', fontWeight: 600, fontSize: 13 }}>{i + 1}</Table.Td>
+                            <Table.Td style={{ verticalAlign: 'middle' }}>
+                              <TextInput
+                                placeholder="Dán link Sheet hoặc URL web..."
+                                value={r.sheetIdOrUrl || ''}
+                                onChange={(e) => { const n = [...pdRows]; n[i].sheetIdOrUrl = e.target.value; setPdRows(n); }}
+                                variant="unstyled"
+                                size="sm"
+                              />
+                            </Table.Td>
+                            <Table.Td style={{ verticalAlign: 'middle' }}>
+                              <TextInput
+                                placeholder="Nhập Set ID..."
+                                value={r.setId || ''}
+                                onChange={(e) => { const n = [...pdRows]; n[i].setId = e.target.value; setPdRows(n); }}
+                                variant="unstyled"
+                                size="sm"
+                                style={{ fontFamily: 'monospace' }}
+                              />
+                            </Table.Td>
+                            <Table.Td style={{ verticalAlign: 'middle', textAlign: 'center' }}>
+                              <ActionIcon color="red" variant="subtle" onClick={() => setPdRows(pdRows.filter((_, idx) => idx !== i))}>
+                                <IconTrash size={16} />
+                              </ActionIcon>
+                            </Table.Td>
+                          </Table.Tr>
+                        ))}
+                      </Table.Tbody>
+                    </Table>
+                  )}
+
+                  <Group justify="space-between" mt="md">
+                    <Button variant="default" radius="md" size="sm" leftSection={<IconPlus size={15} />} onClick={() => setPdRows([...pdRows, { sheetIdOrUrl: '', setId: '' }])}>
+                      Thêm dòng nhiệm vụ
+                    </Button>
+                    {pdRows.length > 0 && (
+                      <Button
+                        variant="gradient"
+                        gradient={activeMeta.gradient}
+                        size="md"
+                        radius="md"
+                        fw={700}
+                        leftSection={<IconUpload size={18} />}
+                        onClick={pushData}
+                        loading={loading}
+                        style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
+                      >
+                        Bắt đầu Push ({pdRows.length} jobs)
+                      </Button>
+                    )}
+                  </Group>
+                </>
+              )}
+            </Paper>
+          </Stack>
+        )}
+
+        {/* ════════ 4. CẬP NHẬT TRẠNG THÁI ════════ */}
+        {activeSubTab === 'update-status' && (
+          <Paper p="xl" radius="lg" className="glass-panel">
+            <SimpleGrid cols={{ base: 1, sm: 2 }} mb="md">
+              <SheetSelector label="Chọn Tên Sheet" required value={usSheetName} onChange={setUsSheetName} />
+              <div />
+              <TextInput label="Nội dung trạng thái cần ghi" placeholder="Mặc định: Đang chạy" value={usStatusText} onChange={e => setUsStatusText(e.target.value)} size="md" />
+              <TextInput label="Cột ghi vào Sheet (VD: L, M)" placeholder="Mặc định: L" value={usStatusCol} onChange={e => setUsStatusCol(e.target.value)} size="md" />
+            </SimpleGrid>
+            <InputToolbar
+              label="Danh sách URL cần cập nhật"
+              description="Mỗi dòng một URL website"
+              required
+              text={usUrls}
+              onClear={() => setUsUrls('')}
+              onPasteSample={() => setUsUrls("https://enterhome.com.vn/\nhttps://visavietnamonline.org/")}
+            />
+            <Textarea
+              placeholder="https://enterhome.com.vn/"
+              rows={6}
+              value={usUrls}
+              onChange={e => setUsUrls(e.target.value)}
+              className="code-editor-area"
+              mb="md"
+            />
+            <Button
+              variant="gradient"
+              gradient={activeMeta.gradient}
+              size="md"
+              radius="md"
+              fw={700}
+              leftSection={<IconTag size={18} />}
+              onClick={updateStatus}
+              loading={loading}
+              style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
+            >
+              Cập nhật trạng thái
+            </Button>
+          </Paper>
+        )}
+
+        {/* ════════ 5. SCRAPE & ĐIỀN INFO ════════ */}
+        {activeSubTab === 'scrape-info' && (
+          <Stack gap="lg">
+            <Paper p="xl" radius="lg" className="glass-panel">
+              <InputToolbar
+                label="Danh sách Website cần Scrape"
+                description="Mỗi dòng một link trang chủ website công ty"
                 required
-                placeholder="VD: 50"
-                value={astCount}
-                onChange={e => setAstCount(e.target.value)}
+                text={siUrls}
+                onClear={() => setSiUrls('')}
+                onPasteSample={() => setSiUrls("https://enterhome.com.vn\nhttps://visavietnamonline.org")}
               />
-            </SimpleGrid>
-            
-            <Button variant="filled" color="indigo" radius="md" leftSection={<IconPlus size={16} />} onClick={handleApiAddSingleTab} loading={astStream.loading} mb="md">
-              Thêm Tab vào File
-            </Button>
+              <Textarea
+                placeholder="https://example.com"
+                rows={6}
+                value={siUrls}
+                onChange={e => setSiUrls(e.target.value)}
+                className="code-editor-area"
+                mb="md"
+              />
+              <DriveFileSelector
+                label="File Spreadsheet đích (Tùy chọn)"
+                description="Để trống = AI sẽ tự động tra cứu file khớp với domain website"
+                value={siSpreadsheetId}
+                onChange={setSiSpreadsheetId}
+              />
+              <Box mt="xl">
+                <Button
+                  variant="gradient"
+                  gradient={activeMeta.gradient}
+                  size="md"
+                  radius="md"
+                  fw={700}
+                  leftSection={<IconRobot size={18} />}
+                  onClick={scrapeInfo}
+                  loading={scrapeStream.loading}
+                  style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
+                >
+                  Bắt đầu AI Scrape & Điền Sheet
+                </Button>
+              </Box>
+            </Paper>
+            <ProgressLog loading={scrapeStream.loading} progress={scrapeStream.progress} logs={scrapeStream.logs} isDone={scrapeStream.isDone} />
+          </Stack>
+        )}
 
+        {/* ════════ 6. THÊM TAB ĐƠN LẺ ════════ */}
+        {activeSubTab === 'add-single-tab' && (
+          <Stack gap="lg">
+            <Paper p="xl" radius="lg" className="glass-panel">
+              <InputToolbar
+                label="Danh sách Đường dẫn (URL / Link Google Sheet / ID)"
+                description="Mỗi dòng một đường dẫn"
+                required
+                text={astUrlsOrIds}
+                onClear={() => setAstUrlsOrIds('')}
+                onPasteSample={() => setAstUrlsOrIds("https://tuongphatda.vn/\nhttps://docs.google.com/spreadsheets/d/...")}
+              />
+              <Textarea
+                placeholder="https://tuongphatda.vn/"
+                rows={6}
+                value={astUrlsOrIds}
+                onChange={e => setAstUrlsOrIds(e.target.value)}
+                className="code-editor-area"
+                mb="md"
+              />
+              <SimpleGrid cols={{ base: 1, sm: 2 }} mb="xl">
+                {config?.nameMap && (
+                  <MultiSelect
+                    label="Loại dịch vụ cần thêm"
+                    placeholder="Chọn dịch vụ..."
+                    required
+                    data={Object.keys(config.nameMap)}
+                    value={astServiceNames}
+                    onChange={setAstServiceNames}
+                    clearable
+                    searchable
+                    size="md"
+                  />
+                )}
+                <TextInput
+                  label="Số lượng tab (Ví dụ: 50, 100)"
+                  required
+                  placeholder="50"
+                  value={astCount}
+                  onChange={e => setAstCount(e.target.value)}
+                  size="md"
+                />
+              </SimpleGrid>
+              <Button
+                variant="gradient"
+                gradient={activeMeta.gradient}
+                size="md"
+                radius="md"
+                fw={700}
+                leftSection={<IconPlus size={18} />}
+                onClick={handleApiAddSingleTab}
+                loading={astStream.loading}
+                style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
+              >
+                Thêm Tab vào danh sách File
+              </Button>
+            </Paper>
             <ProgressLog loading={astStream.loading} progress={astStream.progress} logs={astStream.logs} isDone={astStream.isDone} />
-          </Tabs.Panel>
+          </Stack>
+        )}
 
-          <Tabs.Panel value="insert-email">
-            <Title order={3} mb="xs">Tự động Điền Email & Bảo mật vào Sheet</Title>
-            <Text c="dimmed" size="sm" mb="xl">
-              Nhập URL Website/Link Sheet và khối dữ liệu Email tương ứng để tự động tìm file Google Sheets và điền thông tin vào tab "THÔNG TIN".
-            </Text>
-            
-            <Textarea
-              label="Danh sách Đường dẫn (URL Website / Link Google Sheets / ID)"
-              description="Mỗi đường dẫn trên một dòng"
-              required 
-              placeholder="Ví dụ:&#10;https://visavietnamonline.org/vietnam-visa-fees&#10;https://visavietnamonline.org/apply-extra-services&#10;https://visaonlinevietnam.com/services"
-              rows={6}
-              value={ieUrls}
-              onChange={e => setIeUrls(e.target.value)}
-              mb="md"
-            />
+        {/* ════════ 7. ĐIỀN EMAIL (VỚI 3 CHẾ ĐỘ PHÂN BỔ ĐỘT PHÁ) ════════ */}
+        {activeSubTab === 'insert-email' && (
+          <Stack gap="lg">
+            {/* ── Mode Selection Cards (Interactive Grid) ── */}
+            <Paper p="lg" radius="lg" className="glass-panel">
+              <Text size="xs" fw={700} tt="uppercase" c="dimmed" mb="sm" style={{ letterSpacing: 0.8 }}>
+                Chọn phương thức phân bổ Email vào Sheets:
+              </Text>
+              <SimpleGrid cols={{ base: 1, sm: 3 }} gap="md">
+                {/* Mode 1-1 */}
+                <Paper
+                  p="md"
+                  radius="md"
+                  withBorder
+                  className="interactive-card"
+                  onClick={() => setIeFillMode('1-1')}
+                  style={{
+                    cursor: 'pointer',
+                    borderColor: ieFillMode === '1-1' ? 'var(--mantine-color-teal-6)' : undefined,
+                    background: ieFillMode === '1-1' ? 'rgba(20, 184, 166, 0.08)' : undefined,
+                  }}
+                >
+                  <Group justify="space-between" mb={4}>
+                    <Text size="sm" fw={700} c={ieFillMode === '1-1' ? 'teal' : undefined}>
+                      ↔ Tương ứng 1 - 1
+                    </Text>
+                    {ieFillMode === '1-1' && <Badge color="teal" size="xs">Đang chọn</Badge>}
+                  </Group>
+                  <Text size="xs" c="dimmed">
+                    Mỗi URL nhận 1 email riêng biệt tương ứng theo thứ tự dòng.
+                  </Text>
+                </Paper>
 
-            <Textarea
-              label="Danh sách Email & Thông tin bảo mật"
-              description="Định dạng mỗi dòng (Tab hoặc 2+ khoảng cách): Email [Tab] Pass [Tab] AppPass [Tab] 2FA"
-              required 
-              placeholder="Ví dụ:&#10;danghaison707@likepion.com	EWcpzu121!	grsq qozo cwcu eqwf	odyx wqda 7xp5 mv5x 7u2w bs3e kxiz 2qgr&#10;phamthanhthuy7822@likepion.com	IGyfjc477#	rfdt yfwe fbhz jbjg	BJUQKD5ATZ3LZTNSNTRQPOHTQEKSWNQB"
-              rows={6}
-              value={ieEmailText}
-              onChange={e => setIeEmailText(e.target.value)}
-              mb="md"
-            />
+                {/* Mode Custom N */}
+                <Paper
+                  p="md"
+                  radius="md"
+                  withBorder
+                  className="interactive-card"
+                  onClick={() => setIeFillMode('custom_n')}
+                  style={{
+                    cursor: 'pointer',
+                    borderColor: ieFillMode === 'custom_n' ? 'var(--mantine-color-teal-6)' : undefined,
+                    background: ieFillMode === 'custom_n' ? 'rgba(20, 184, 166, 0.08)' : undefined,
+                  }}
+                >
+                  <Group justify="space-between" mb={4}>
+                    <Text size="sm" fw={700} c={ieFillMode === 'custom_n' ? 'teal' : undefined}>
+                      🔢 1 Mail cho N bộ
+                    </Text>
+                    {ieFillMode === 'custom_n' && <Badge color="teal" size="xs">Đang chọn</Badge>}
+                  </Group>
+                  <Text size="xs" c="dimmed">
+                    1 mail dùng cho 2, 3, hoặc nhiều bộ URL liên tiếp.
+                  </Text>
+                </Paper>
 
-            <SimpleGrid cols={{ base: 1, sm: 2 }} mb="md" gap="md">
-              <Select
-                label="Loại Entity Email"
-                data={['One', 'Many']}
-                value={ieEntityMode}
-                onChange={val => setIeEntityMode(val || 'One')}
-                size="md"
+                {/* Mode All Same */}
+                <Paper
+                  p="md"
+                  radius="md"
+                  withBorder
+                  className="interactive-card"
+                  onClick={() => setIeFillMode('all_same')}
+                  style={{
+                    cursor: 'pointer',
+                    borderColor: ieFillMode === 'all_same' ? 'var(--mantine-color-teal-6)' : undefined,
+                    background: ieFillMode === 'all_same' ? 'rgba(20, 184, 166, 0.08)' : undefined,
+                  }}
+                >
+                  <Group justify="space-between" mb={4}>
+                    <Text size="sm" fw={700} c={ieFillMode === 'all_same' ? 'teal' : undefined}>
+                      🌟 1 Mail cho toàn bộ
+                    </Text>
+                    {ieFillMode === 'all_same' && <Badge color="teal" size="xs">Đang chọn</Badge>}
+                  </Group>
+                  <Text size="xs" c="dimmed">
+                    Chỉ cần 1 dòng email duy nhất, áp dụng cho tất cả URL.
+                  </Text>
+                </Paper>
+              </SimpleGrid>
+
+              {/* Setting details for custom N */}
+              {ieFillMode === 'custom_n' && (
+                <Paper p="md" radius="md" mt="md" withBorder style={{ background: 'rgba(20, 184, 166, 0.04)', borderColor: 'rgba(20, 184, 166, 0.2)' }}>
+                  <Group justify="space-between" align="center" wrap="wrap">
+                    <div>
+                      <Text size="sm" fw={700} c="teal">Thiết lập số bộ URL trên mỗi Email:</Text>
+                      <Text size="xs" c="dimmed">
+                        Ví dụ chọn <strong>{ieSetsPerEmail}</strong>: Mail 1 điền cho URL 1..{ieSetsPerEmail}, Mail 2 điền cho URL {ieSetsPerEmail + 1}..{ieSetsPerEmail * 2}...
+                      </Text>
+                    </div>
+                    <Group gap="xs">
+                      <NumberInput
+                        value={ieSetsPerEmail}
+                        onChange={(val) => setIeSetsPerEmail(Math.max(1, Number(val) || 2))}
+                        min={1}
+                        max={100}
+                        size="sm"
+                        w={110}
+                      />
+                      <Text size="sm" fw={600}>bộ / 1 mail</Text>
+                    </Group>
+                  </Group>
+                </Paper>
+              )}
+
+              {/* Summary Calculation Pill */}
+              <Group gap="xs" mt="md">
+                <Badge variant="light" color="indigo" size="md">{ieUrlLines.length} URL</Badge>
+                <Badge variant="light" color="teal" size="md">{ieEmailLines.length} Dòng Email</Badge>
+                {estimatedProcessedCount > 0 && (
+                  <Badge variant="filled" color="teal" size="md">
+                    ⚡ Dự kiến điền thành công: {estimatedProcessedCount} bộ
+                  </Badge>
+                )}
+              </Group>
+            </Paper>
+
+            {/* Inputs */}
+            <Paper p="xl" radius="lg" className="glass-panel">
+              <InputToolbar
+                label="1. Danh sách URL Website / Link Google Sheets"
+                description="Mỗi đường dẫn trên một dòng"
+                required
+                text={ieUrls}
+                onClear={() => setIeUrls('')}
+                onPasteSample={() => setIeUrls("https://visavietnamonline.org/vietnam-visa-fees\nhttps://visavietnamonline.org/apply-extra-services\nhttps://visaonlinevietnam.com/services")}
               />
-              <TextInput
-                label="Recovery Email mặc định"
-                placeholder="ilerarrewj7765754@hotmail.com"
-                value={ieDefaultRecovery}
-                onChange={e => setIeDefaultRecovery(e.target.value)}
-                size="md"
+              <Textarea
+                placeholder="https://visavietnamonline.org/vietnam-visa-fees"
+                rows={5}
+                value={ieUrls}
+                onChange={e => setIeUrls(e.target.value)}
+                className="code-editor-area"
+                mb="lg"
               />
-            </SimpleGrid>
-            
-            <Button variant="filled" color="indigo" radius="md" size="md" leftSection={<IconMail size={16} />} onClick={handleInsertEmail} loading={ieStream.loading} mb="md">
-              Bắt đầu điền Email
-            </Button>
+
+              <InputToolbar
+                label={ieFillMode === 'all_same' ? '2. Email & Thông tin bảo mật (1 dòng duy nhất)' : '2. Danh sách Email & Thông tin bảo mật'}
+                description="Định dạng mỗi dòng (Tab hoặc 2+ khoảng cách): Email [Tab] Pass [Tab] AppPass [Tab] 2FA [Tab] Recovery (tùy chọn)"
+                required
+                text={ieEmailText}
+                onClear={() => setIeEmailText('')}
+                onPasteSample={() => setIeEmailText("danghaison707@likepion.com\tEWcpzu121!\tgrsq qozo cwcu eqwf\todyx wqda 7xp5 mv5x\nphamthanhthuy7822@likepion.com\tIGyfjc477#\trfdt yfwe fbhz jbjg\tBJUQKD5ATZ3LZTNSNTRQPOHTQEKSWNQB")}
+              />
+              <Textarea
+                placeholder="danghaison707@likepion.com	EWcpzu121!	grsq qozo cwcu eqwf	odyx wqda 7xp5 mv5x"
+                rows={ieFillMode === 'all_same' ? 3 : 6}
+                value={ieEmailText}
+                onChange={e => setIeEmailText(e.target.value)}
+                className="code-editor-area"
+                mb="lg"
+              />
+
+              <SimpleGrid cols={{ base: 1, sm: 2 }} mb="xl">
+                <Select
+                  label="Loại Entity Email"
+                  data={['One', 'Many']}
+                  value={ieEntityMode}
+                  onChange={val => setIeEntityMode(val || 'One')}
+                  size="md"
+                />
+                <TextInput
+                  label="Recovery Email mặc định"
+                  placeholder="ilerarrewj7765754@hotmail.com"
+                  value={ieDefaultRecovery}
+                  onChange={e => setIeDefaultRecovery(e.target.value)}
+                  size="md"
+                />
+              </SimpleGrid>
+
+              <Button
+                variant="gradient"
+                gradient={activeMeta.gradient}
+                size="md"
+                radius="md"
+                fw={700}
+                leftSection={<IconMail size={18} />}
+                onClick={handleInsertEmail}
+                loading={ieStream.loading}
+                style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
+              >
+                {estimatedProcessedCount > 0
+                  ? `Bắt đầu điền Email (${estimatedProcessedCount} bộ)`
+                  : 'Bắt đầu điền Email'}
+              </Button>
+            </Paper>
 
             <ProgressLog loading={ieStream.loading} progress={ieStream.progress} logs={ieStream.logs} isDone={ieStream.isDone} />
-          </Tabs.Panel>
+          </Stack>
+        )}
 
-          <Tabs.Panel value="insert-target-url">
-            <Title order={3} mb="xs">Điền Target URL vào Sheet</Title>
-            <Text c="dimmed" size="sm" mb="xl">
-              Nhập danh sách URL Website – hệ thống sẽ tự động tìm file Google Sheets tương ứng và điền URL vào ô <strong>B1 (TARGET)</strong> trong tab <strong>THÔNG TIN</strong>.
-            </Text>
-
-            <Textarea
-              label="Danh sách URL (mỗi dòng một URL)"
-              description="URL Website hoặc Link Google Sheets"
-              required
-              placeholder={"https://minhhoanggifts.com/san-xuat-but-chi-gia-re-chi-quang-cao/\nhttps://minhhoanggifts.com/san-xuat-but-bi-gia-re-but-bi-quang-cao/"}
-              rows={8}
-              value={ituUrls}
-              onChange={e => setItuUrls(e.target.value)}
-              mb="md"
-            />
-
-            <Button variant="filled" color="teal" radius="md" size="md" leftSection={<IconTargetArrow size={16} />} onClick={handleInsertTargetUrl} loading={ituStream.loading} mb="md">
-              Bắt đầu điền Target URL
-            </Button>
-
+        {/* ════════ 8. ĐIỀN TARGET URL ════════ */}
+        {activeSubTab === 'insert-target-url' && (
+          <Stack gap="lg">
+            <Paper p="xl" radius="lg" className="glass-panel">
+              <InputToolbar
+                label="Danh sách URL Website / Link Google Sheets"
+                description="Mỗi dòng một URL cần điền vào ô B1 (TARGET)"
+                required
+                text={ituUrls}
+                onClear={() => setItuUrls('')}
+                onPasteSample={() => setItuUrls("https://minhhoanggifts.com/san-xuat-but-chi-gia-re/\nhttps://minhhoanggifts.com/san-xuat-but-bi-gia-re/")}
+              />
+              <Textarea
+                placeholder="https://minhhoanggifts.com/san-xuat-but-chi-gia-re/"
+                rows={8}
+                value={ituUrls}
+                onChange={e => setItuUrls(e.target.value)}
+                className="code-editor-area"
+                mb="md"
+              />
+              <Button
+                variant="gradient"
+                gradient={activeMeta.gradient}
+                size="md"
+                radius="md"
+                fw={700}
+                leftSection={<IconTargetArrow size={18} />}
+                onClick={handleInsertTargetUrl}
+                loading={ituStream.loading}
+                style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
+              >
+                Bắt đầu điền Target URL
+              </Button>
+            </Paper>
             <ProgressLog loading={ituStream.loading} progress={ituStream.progress} logs={ituStream.logs} isDone={ituStream.isDone} />
-          </Tabs.Panel>
-        </Paper>
-      </Tabs>
-    </>
+          </Stack>
+        )}
+
+      </Box>
+    </Stack>
   );
 }
 
+// ─── Bulk Import Parser ───────────────────────────────────────────────────────
 function parseBulkText(text: string) {
   const lines = text.split('\n').map(line => line.trim()).filter(line => line);
   const tasks: { sheetIdOrUrl: string; setId: string }[] = [];
-  
+
   for (const line of lines) {
-    // 1. Thử phân tách bằng ký tự đặc biệt: | hoặc tab hoặc dấu phẩy hoặc chấm phẩy
     const parts = line.split(/[|,\t;]/).map(p => p.trim()).filter(p => p);
     if (parts.length >= 2) {
       let setId = '';
       let sheetIdOrUrl = '';
-      
-      const isPart0Uuid = /^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$/.test(parts[0]);
-      const isPart1Uuid = /^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$/.test(parts[1]);
-      
-      if (isPart0Uuid) {
-        setId = parts[0];
-        sheetIdOrUrl = parts[1];
-      } else if (isPart1Uuid) {
-        setId = parts[1];
-        sheetIdOrUrl = parts[0];
-      } else {
-        // Fallback: mặc định phần đầu là ID bộ, phần sau là Sheet
-        setId = parts[0];
-        sheetIdOrUrl = parts[1];
-      }
-      
-      if (setId && sheetIdOrUrl) {
-        tasks.push({ setId, sheetIdOrUrl });
-        continue;
-      }
+      const isUuid0 = /^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$/.test(parts[0]);
+      const isUuid1 = /^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$/.test(parts[1]);
+      if (isUuid0) { setId = parts[0]; sheetIdOrUrl = parts[1]; }
+      else if (isUuid1) { setId = parts[1]; sheetIdOrUrl = parts[0]; }
+      else { setId = parts[0]; sheetIdOrUrl = parts[1]; }
+      if (setId && sheetIdOrUrl) { tasks.push({ setId, sheetIdOrUrl }); continue; }
     }
   }
 
-  // 2. Nếu không tìm thấy dòng nào dạng phân tách, thử quét UUID và URL xen kẽ
   if (tasks.length === 0) {
     let currentUuid = null;
     for (const line of lines) {
       const uuidMatch = line.match(/^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$/);
-      if (uuidMatch) {
-        currentUuid = line;
-        continue;
-      }
-
-      if (line.startsWith('http://') || line.startsWith('https://')) {
-        if (currentUuid) {
-          tasks.push({
-            setId: currentUuid,
-            sheetIdOrUrl: line
-          });
-          currentUuid = null;
-        }
+      if (uuidMatch) { currentUuid = line; continue; }
+      if ((line.startsWith('http://') || line.startsWith('https://')) && currentUuid) {
+        tasks.push({ setId: currentUuid, sheetIdOrUrl: line });
+        currentUuid = null;
       }
     }
   }
 
-  // 3. Fallback cuối cùng: Quét tất cả các ID và URL trong khối văn bản rồi ghép cặp theo thứ tự
   if (tasks.length === 0) {
     const uuids = text.match(/[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}/g) || [];
     const urls = text.match(/https?:\/\/[^\s]+/g) || [];
-    const cleanUrls = urls.filter(url => !url.includes('docs.google.com') && !url.includes('api'));
-    const sheetUrls = urls.filter(url => url.includes('docs.google.com'));
+    const sheetUrls = urls.filter(u => u.includes('docs.google.com'));
+    const cleanUrls = urls.filter(u => !u.includes('docs.google.com') && !u.includes('api'));
     const targetUrls = sheetUrls.length > 0 ? sheetUrls : cleanUrls;
-
-    const minLength = Math.min(uuids.length, targetUrls.length);
-    for (let i = 0; i < minLength; i++) {
-      tasks.push({
-        setId: uuids[i],
-        sheetIdOrUrl: targetUrls[i]
-      });
-    }
+    const min = Math.min(uuids.length, targetUrls.length);
+    for (let i = 0; i < min; i++) tasks.push({ setId: uuids[i], sheetIdOrUrl: targetUrls[i] });
   }
 
   return tasks;

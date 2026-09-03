@@ -415,7 +415,15 @@ router.post("/add-single-tab", async (req, res) => {
 // ===== POST /api/tools/insert-email =====
 // SSE streaming
 router.post("/insert-email", async (req, res) => {
-  const { urls, emailText, entityMode = "One", defaultRecovery = "ilerarrewj7765754@hotmail.com", folderId } = req.body;
+  const {
+    urls,
+    emailText,
+    entityMode = "One",
+    defaultRecovery = "ilerarrewj7765754@hotmail.com",
+    folderId,
+    fillMode = "1-1",
+    setsPerEmail = 2
+  } = req.body;
 
   if (!urls || !emailText) {
     return res.status(400).json({ error: "Vui lòng nhập đầy đủ Danh sách URL và Nội dung Email." });
@@ -435,16 +443,43 @@ router.post("/insert-email", async (req, res) => {
       const parts = line.split(/\t+|\s{2,}/).map(p => p.trim());
       return { email: parts[0] || "", pass: parts[1] || "", appPassword: parts[2] || "", twoFA: parts[3] || "", recoveryEmail: parts[4] || defaultRecovery };
     });
+
+    if (parsedEmails.length === 0) {
+      throw new Error("Không có dòng email nào hợp lệ!");
+    }
+
     const { resolveSpreadsheetId } = require("../core/processor");
     const { batchWriteValues } = require("../services/sheets.service");
     const targetFolderId = folderId || cfg.folderId;
-    const total = Math.min(urlList.length, parsedEmails.length);
+
+    let total = 0;
+    const n = Math.max(1, parseInt(setsPerEmail, 10) || 2);
+
+    if (fillMode === "all_same") {
+      total = urlList.length;
+    } else if (fillMode === "custom_n") {
+      total = Math.min(urlList.length, parsedEmails.length * n);
+    } else {
+      // "1-1" default
+      total = Math.min(urlList.length, parsedEmails.length);
+    }
+
     const results = [];
     send({ type: "start", total });
 
     for (let i = 0; i < total; i++) {
       const url = urlList[i];
-      const mailInfo = parsedEmails[i];
+      let mailInfo;
+
+      if (fillMode === "all_same") {
+        mailInfo = parsedEmails[0];
+      } else if (fillMode === "custom_n") {
+        const mailIndex = Math.floor(i / n);
+        mailInfo = parsedEmails[mailIndex] || parsedEmails[parsedEmails.length - 1];
+      } else {
+        mailInfo = parsedEmails[i];
+      }
+
       const itemResult = { url, email: mailInfo.email, status: "pending" };
       send({ type: "progress", current: i + 1, total, url, email: mailInfo.email, status: "processing" });
 

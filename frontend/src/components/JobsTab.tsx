@@ -1,16 +1,21 @@
 'use client';
-import { 
-  Title, Text, Group, Badge, Table, Progress, ActionIcon, 
+import {
+  Title, Text, Group, Badge, Table, Progress, ActionIcon,
   Modal, ScrollArea, Button, Stack, RingProgress, Collapse, ThemeIcon,
-  Tooltip, Paper
+  Tooltip, Paper, Box, Pagination, Select, TextInput, SegmentedControl
 } from '@mantine/core';
-import { IconTrash, IconTerminal, IconX, IconClock, IconPlayerPlay, IconCheck, IconAlertCircle, IconChevronDown, IconChevronUp, IconListCheck } from '@tabler/icons-react';
+import {
+  IconTrash, IconTerminal, IconX, IconClock, IconPlayerPlay,
+  IconCheck, IconAlertCircle, IconChevronDown, IconChevronUp,
+  IconListCheck, IconFilter, IconSparkles, IconExternalLink,
+  IconSearch, IconLayersIntersect
+} from '@tabler/icons-react';
 import { useAppStore } from '@/store/useAppStore';
 import axios from 'axios';
 import { notifications } from '@mantine/notifications';
 import { useDisclosure } from '@mantine/hooks';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 
 // ─── Elapsed time hook ────────────────────────────────────────────────────────
 function useElapsed(startedAt: string | null) {
@@ -32,7 +37,7 @@ function formatDuration(seconds: number) {
   return `${m}m${s}s`;
 }
 
-// ─── Running Job Banner ───────────────────────────────────────────────────────
+// ─── Running Job Banner (Linear Style) ────────────────────────────────────────
 function RunningJobBanner({ job }: { job: any }) {
   const elapsed = useElapsed(job.startedAt);
   const pct = job.progress?.total > 0
@@ -43,28 +48,42 @@ function RunningJobBanner({ job }: { job: any }) {
     ? Math.round((elapsed / job.progress.current) * (job.progress.total - job.progress.current))
     : null;
 
-  // Last log line
   const lastLog = job.logs?.length > 0 ? job.logs[job.logs.length - 1] : null;
 
   return (
-    <Paper withBorder p="md" radius="md" mb="lg" style={{ borderColor: 'var(--mantine-color-indigo-4)', borderWidth: 2 }}>
+    <Paper
+      p="lg"
+      radius="lg"
+      className="glass-panel ambient-glow-indigo"
+      style={{
+        border: '1px solid var(--mantine-color-indigo-6)',
+        boxShadow: '0 8px 30px var(--glow-indigo)',
+      }}
+    >
       <Group justify="space-between" wrap="nowrap" mb="sm">
         <Group gap="xs">
-          <ThemeIcon color="indigo" variant="light" size="sm" radius="xl">
-            <IconPlayerPlay size={12} />
+          <ThemeIcon color="indigo" variant="gradient" gradient={{ from: 'indigo.6', to: 'cyan.5', deg: 135 }} size="md" radius="xl">
+            <IconPlayerPlay size={14} />
           </ThemeIcon>
-          <Text fw={700} size="sm" c="indigo">Đang xử lý: {job.name}</Text>
+          <div>
+            <Group gap="xs" align="center">
+              <Text fw={700} size="sm" c="indigo">Đang xử lý: {job.name}</Text>
+              <Badge size="xs" color="indigo" variant="dot">Live</Badge>
+            </Group>
+          </div>
         </Group>
         <Group gap="lg">
           <Group gap="xs">
             <IconClock size={14} style={{ opacity: 0.6 }} />
-            <Text size="xs" c="dimmed" fw={500}>
-              Đã chạy: <b>{formatDuration(elapsed)}</b>
+            <Text size="xs" c="dimmed" fw={600}>
+              Đã chạy: <b style={{ color: 'var(--mantine-color-text)' }}>{formatDuration(elapsed)}</b>
               {eta !== null && ` · ETA: ~${formatDuration(eta)}`}
             </Text>
           </Group>
           {job.progress?.total > 0 && (
-            <Text size="xs" fw={600} c="indigo">{job.progress.current}/{job.progress.total}</Text>
+            <Badge size="sm" color="indigo" variant="filled">
+              {job.progress.current} / {job.progress.total} URL
+            </Badge>
           )}
         </Group>
       </Group>
@@ -95,22 +114,35 @@ function StatusIcon({ status }: { status: string }) {
   return <ThemeIcon color="orange" variant="light" size="sm" radius="xl"><IconClock size={12} /></ThemeIcon>;
 }
 
-// ─── Log entry color ──────────────────────────────────────────────────────────
 function getLogStyle(msg: string, level?: string) {
   if (level === 'error' || msg.includes('❌') || msg.toLowerCase().includes('lỗi')) return '#fa5252';
   if (level === 'success' || msg.includes('✅') || msg.includes('thành công')) return '#40c057';
-  if (msg.includes('🚀') || msg.includes('🔍')) return '#4dabf7';
-  return undefined; // default text color
+  if (msg.includes('🚀') || msg.includes('🔍')) return '#38bdf8';
+  return undefined;
 }
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function JobsTab() {
-  const { jobs, fetchJobs, isQueueRunning } = useAppStore();
-  const searchParams = useSearchParams();
-  const router = useRouter();
+  const { jobs, fetchJobs, isQueueRunning, jobStatusFilter, setJobStatusFilter } = useAppStore();
   const [selectedJob, setSelectedJob] = useState<any>(null);
   const [modalOpened, { open, close }] = useDisclosure(false);
   const logBottomRef = useRef<HTMLDivElement>(null);
+
+  // ── Pagination & Search State ──
+  const [page, setPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
+  const [search, setSearch] = useState<string>('');
+
+  const statusFilter = jobStatusFilter || 'all';
+
+  const handleStatusChange = (val: string) => {
+    setJobStatusFilter(val);
+    setPage(1);
+    if (typeof window !== 'undefined') {
+      const newUrl = val === 'all' ? '/?tab=jobs' : `/?tab=jobs&status=${val}`;
+      window.history.replaceState(null, '', newUrl);
+    }
+  };
 
   // Keep modal log in sync with live job data
   useEffect(() => {
@@ -124,8 +156,6 @@ export default function JobsTab() {
   useEffect(() => {
     if (modalOpened) logBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [selectedJob?.logs?.length, modalOpened]);
-
-  const statusFilter = searchParams.get('status');
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -158,10 +188,6 @@ export default function JobsTab() {
     }
   };
 
-  const clearFilter = () => {
-    router.push('/?tab=jobs');
-  };
-
   const clearHistory = async () => {
     if (!confirm('Xóa tất cả jobs đã hoàn thành và lỗi?')) return;
     try {
@@ -174,90 +200,233 @@ export default function JobsTab() {
   };
 
   const runningJob = jobs.find(j => j.status === 'running');
-  const filteredJobs = statusFilter ? jobs.filter(j => j.status === statusFilter) : jobs;
 
   // Stats
-  const counts = {
+  const counts = useMemo(() => ({
+    all: jobs.length,
     pending: jobs.filter(j => j.status === 'pending').length,
     running: jobs.filter(j => j.status === 'running').length,
     done: jobs.filter(j => j.status === 'done').length,
     error: jobs.filter(j => j.status === 'error').length,
-  };
+  }), [jobs]);
+
+  // ── Filtered & Paginated Jobs ──
+  const filteredJobs = useMemo(() => {
+    let result = jobs;
+
+    // Filter by status
+    if (statusFilter && statusFilter !== 'all') {
+      result = result.filter(j => j.status === statusFilter);
+    }
+
+    // Filter by search keyword
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      result = result.filter(j =>
+        (j.name || '').toLowerCase().includes(q) ||
+        (j.config?.sheetName || '').toLowerCase().includes(q) ||
+        (j.id || '').toLowerCase().includes(q)
+      );
+    }
+
+    return result;
+  }, [jobs, statusFilter, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredJobs.length / pageSize));
+
+  // Reset to page 1 if page exceeds totalPages
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(1);
+    }
+  }, [totalPages, page]);
+
+  const paginatedJobs = useMemo(() => {
+    const start = (page - 1) * pageSize;
+    return filteredJobs.slice(start, start + pageSize);
+  }, [filteredJobs, page, pageSize]);
+
+  const startRecord = filteredJobs.length === 0 ? 0 : (page - 1) * pageSize + 1;
+  const endRecord = Math.min(page * pageSize, filteredJobs.length);
 
   return (
-    <>
-      <Group gap="sm" mb="lg">
-        <ThemeIcon color="indigo" variant="light" size={40} radius="md">
-          <IconListCheck size="1.6rem" stroke={1.5} />
-        </ThemeIcon>
-        <div>
-          <Title order={2}>Danh sách Jobs</Title>
-          <Text size="xs" c="dimmed">Xem trạng thái tiến trình các job tự động hóa dữ liệu và logs chi tiết</Text>
-        </div>
-      </Group>
-
-      {/* Live running banner */}
-      {runningJob && <RunningJobBanner job={runningJob} />}
-
-      <Paper shadow="sm" p="md" radius="md" withBorder>
-        <Group justify="space-between" mb="lg">
-          <div>
-            <Group gap="xs" mb={4}>
-              <Title order={4}>Hàng đợi tác vụ</Title>
-              {statusFilter && (
-                <Badge color={getStatusColor(statusFilter)} size="md">{statusFilter.toUpperCase()}</Badge>
-              )}
-            </Group>
-            <Group gap="lg">
-              <Text size="xs" c="dimmed">
-                <b style={{ color: 'var(--mantine-color-orange-6)' }}>{counts.pending}</b> chờ ·{' '}
-                <b style={{ color: 'var(--mantine-color-indigo-6)' }}>{counts.running}</b> đang chạy ·{' '}
-                <b style={{ color: 'var(--mantine-color-teal-6)' }}>{counts.done}</b> xong ·{' '}
-                <b style={{ color: 'var(--mantine-color-red-6)' }}>{counts.error}</b> lỗi
+    <Stack gap="xl">
+      {/* ── Page Header ────────────────────────────────────────────────── */}
+      <Paper
+        p="xl"
+        radius="lg"
+        className="glass-panel ambient-glow-indigo"
+        style={{
+          borderLeft: '4px solid var(--mantine-color-blue-6)',
+        }}
+      >
+        <Group justify="space-between" align="center" wrap="wrap">
+          <Group gap="md">
+            <ThemeIcon
+              size={54}
+              radius="xl"
+              variant="gradient"
+              gradient={{ from: 'blue.6', to: 'indigo.5', deg: 135 }}
+              style={{
+                boxShadow: '0 6px 20px var(--glow-indigo)',
+                flexShrink: 0,
+              }}
+            >
+              <IconListCheck size="1.8rem" stroke={1.6} />
+            </ThemeIcon>
+            <div>
+              <Group gap="xs" align="center">
+                <Title order={2} fw={800} style={{ letterSpacing: '-0.5px' }}>
+                  Danh Sách & Quản Lý Jobs
+                </Title>
+                <Badge color="blue" variant="filled" size="sm">
+                  {jobs.length} Nhiệm vụ
+                </Badge>
+              </Group>
+              <Text size="sm" c="dimmed" mt={4}>
+                Theo dõi hàng đợi tự động hóa dữ liệu, tiến độ realtime và nhật ký từng tác vụ
               </Text>
-            </Group>
-          </div>
-          <Group gap="xs">
-            {statusFilter && (
-              <Button size="md" variant="default" leftSection={<IconX size={14} />} onClick={() => router.push('/?tab=jobs')}>
-                Xóa bộ lọc
-              </Button>
-            )}
+            </div>
+          </Group>
+
+          <Group gap="sm">
             {(counts.done > 0 || counts.error > 0) && !isQueueRunning && (
-              <Button size="md" variant="light" color="red" onClick={clearHistory}>
+              <Button
+                size="sm"
+                variant="light"
+                color="red"
+                radius="md"
+                onClick={clearHistory}
+              >
                 Xóa lịch sử ({counts.done + counts.error})
               </Button>
             )}
           </Group>
         </Group>
+      </Paper>
+
+      {/* Live running banner */}
+      {runningJob && <RunningJobBanner job={runningJob} />}
+
+      {/* ── Jobs Table Section with Filter & Pagination ─────────────────── */}
+      <Paper p="xl" radius="lg" className="glass-panel">
+        {/* Controls Toolbar */}
+        <Group justify="space-between" mb="lg" align="center" wrap="wrap">
+          {/* Status Filter Tabs */}
+          <SegmentedControl
+            value={statusFilter}
+            onChange={handleStatusChange}
+            data={[
+              { label: `Tất cả (${counts.all})`, value: 'all' },
+              { label: `Chờ (${counts.pending})`, value: 'pending' },
+              { label: `Đang chạy (${counts.running})`, value: 'running' },
+              { label: `Xong (${counts.done})`, value: 'done' },
+              { label: `Lỗi (${counts.error})`, value: 'error' },
+            ]}
+            size="sm"
+            radius="md"
+          />
+
+          {/* Search Input */}
+          <TextInput
+            placeholder="Tìm theo tên Job, Sheet..."
+            leftSection={<IconSearch size={15} />}
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            w={280}
+            size="sm"
+            radius="md"
+            rightSection={search && (
+              <ActionIcon size="xs" variant="subtle" onClick={() => { setSearch(''); setPage(1); }}>
+                <IconX size={12} />
+              </ActionIcon>
+            )}
+          />
+        </Group>
 
         {filteredJobs.length === 0 ? (
-          <Text c="dimmed" fs="italic" py="xl" ta="center">Không tìm thấy job nào...</Text>
+          <Paper py={40} ta="center" radius="md" withBorder style={{ background: 'var(--mantine-color-default-hover)' }}>
+            <ThemeIcon size={48} radius="xl" color="gray" variant="light" mb="xs">
+              <IconListCheck size={24} stroke={1.5} />
+            </ThemeIcon>
+            <Text c="dimmed" fs="italic" size="sm">
+              {jobs.length === 0
+                ? 'Không có job nào trong hàng đợi.'
+                : 'Không tìm thấy job nào khớp với bộ lọc.'}
+            </Text>
+          </Paper>
         ) : (
-          <Table striped withTableBorder highlightOnHover>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th style={{ width: 32 }}></Table.Th>
-                <Table.Th>Tên Job</Table.Th>
-                <Table.Th style={{ width: 130 }}>Trạng thái</Table.Th>
-                <Table.Th>Tiến độ</Table.Th>
-                <Table.Th style={{ width: 120 }}>Thời gian</Table.Th>
-                <Table.Th style={{ width: 90, textAlign: 'right' }}>Hành động</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {filteredJobs.map((job) => (
-                <JobRow
-                  key={job.id}
-                  job={job}
-                  getStatusColor={getStatusColor}
-                  getStatusLabel={getStatusLabel}
-                  onViewLog={() => { setSelectedJob(job); open(); }}
-                  onDelete={() => deleteJob(job.id)}
+          <>
+            <Table striped withTableBorder highlightOnHover verticalSpacing="sm">
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th style={{ width: 32 }}></Table.Th>
+                  <Table.Th style={{ fontWeight: 700 }}>Tên Job & Thời Điểm Tạo</Table.Th>
+                  <Table.Th style={{ width: 130, fontWeight: 700 }}>Trạng thái</Table.Th>
+                  <Table.Th style={{ fontWeight: 700 }}>Tiến độ</Table.Th>
+                  <Table.Th style={{ width: 130, fontWeight: 700 }}>Thời gian chạy</Table.Th>
+                  <Table.Th style={{ width: 90, textAlign: 'right', fontWeight: 700 }}>Hành động</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {paginatedJobs.map((job) => (
+                  <JobRow
+                    key={job.id}
+                    job={job}
+                    getStatusColor={getStatusColor}
+                    getStatusLabel={getStatusLabel}
+                    onViewLog={() => { setSelectedJob(job); open(); }}
+                    onDelete={() => deleteJob(job.id)}
+                  />
+                ))}
+              </Table.Tbody>
+            </Table>
+
+            {/* ── Modern Pagination Controls Bar ── */}
+            <Group justify="space-between" align="center" mt="lg" wrap="wrap">
+              <Group gap="xs">
+                <Text size="xs" c="dimmed">
+                  Hiển thị <b style={{ color: 'var(--mantine-color-text)' }}>{startRecord} - {endRecord}</b> trên tổng số <b style={{ color: 'var(--mantine-color-text)' }}>{filteredJobs.length}</b> jobs
+                </Text>
+              </Group>
+
+              <Group gap="sm" align="center">
+                <Group gap={6} align="center">
+                  <Text size="xs" c="dimmed">Số dòng:</Text>
+                  <Select
+                    data={[
+                      { value: '5', label: '5' },
+                      { value: '10', label: '10' },
+                      { value: '20', label: '20' },
+                      { value: '50', label: '50' },
+                      { value: '100', label: '100' },
+                    ]}
+                    value={String(pageSize)}
+                    onChange={(val) => {
+                      setPageSize(Number(val) || 10);
+                      setPage(1);
+                    }}
+                    size="xs"
+                    w={75}
+                    radius="md"
+                  />
+                </Group>
+
+                <Pagination
+                  total={totalPages}
+                  value={page}
+                  onChange={setPage}
+                  color="blue"
+                  radius="md"
+                  size="sm"
+                  withEdges
                 />
-              ))}
-            </Table.Tbody>
-          </Table>
+              </Group>
+            </Group>
+          </>
         )}
       </Paper>
 
@@ -275,12 +444,11 @@ export default function JobsTab() {
           </Group>
         }
         size="xl"
-        radius="md"
+        radius="lg"
       >
         {selectedJob && (
-          <>
-            {/* Job summary */}
-            <Group gap="xl" mb="md" p="sm" style={{ background: 'var(--mantine-color-default-hover)', borderRadius: 8 }}>
+          <Stack gap="md">
+            <Group gap="xl" p="sm" style={{ background: 'var(--mantine-color-default-hover)', borderRadius: 8 }}>
               <div>
                 <Text size="xs" c="dimmed">Trạng thái</Text>
                 <Badge color={getStatusColor(selectedJob.status)} variant="light" size="sm">
@@ -290,7 +458,7 @@ export default function JobsTab() {
               {selectedJob.progress?.total > 0 && (
                 <div>
                   <Text size="xs" c="dimmed">Tiến độ</Text>
-                  <Text size="sm" fw={600}>{selectedJob.progress.current} / {selectedJob.progress.total}</Text>
+                  <Text size="sm" fw={700}>{selectedJob.progress.current} / {selectedJob.progress.total}</Text>
                 </div>
               )}
               {selectedJob.startedAt && (
@@ -305,16 +473,20 @@ export default function JobsTab() {
                   <Text size="sm">{new Date(selectedJob.completedAt).toLocaleTimeString('vi-VN')}</Text>
                 </div>
               )}
-              {selectedJob.error && (
-                <div>
-                  <Text size="xs" c="dimmed">Lỗi</Text>
-                  <Text size="sm" c="red">{selectedJob.error}</Text>
-                </div>
-              )}
             </Group>
 
             <ScrollArea h={420} type="always" offsetScrollbars>
-              <div style={{ fontFamily: 'monospace', fontSize: 12.5, lineHeight: 1.7, padding: '4px 8px' }}>
+              <div
+                style={{
+                  background: 'var(--input-bg)',
+                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+                  fontSize: 12.5,
+                  lineHeight: 1.7,
+                  padding: '10px 14px',
+                  borderRadius: 8,
+                  border: '1px solid var(--border-subtle)'
+                }}
+              >
                 {!selectedJob.logs || selectedJob.logs.length === 0 ? (
                   <Text c="dimmed" fs="italic" size="sm">Chưa có log nào được ghi nhận...</Text>
                 ) : (
@@ -330,10 +502,10 @@ export default function JobsTab() {
                 <div ref={logBottomRef} />
               </div>
             </ScrollArea>
-          </>
+          </Stack>
         )}
       </Modal>
-    </>
+    </Stack>
   );
 }
 
@@ -356,16 +528,16 @@ function JobRow({ job, getStatusColor, getStatusLabel, onViewLog, onDelete }: an
     : null;
 
   return (
-    <Table.Tr style={job.status === 'running' ? { background: 'rgba(92, 124, 250, 0.04)' } : undefined}>
+    <Table.Tr style={job.status === 'running' ? { background: 'rgba(92, 124, 250, 0.05)' } : undefined}>
       <Table.Td>
         {job.status === 'running' ? (
-          <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: 'var(--mantine-color-indigo-5)', animation: 'pulse 1.5s ease-in-out infinite' }} />
+          <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: 'var(--mantine-color-indigo-5)' }} className="live-dot" />
         ) : (
           <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: `var(--mantine-color-${getStatusColor(job.status)}-4)` }} />
         )}
       </Table.Td>
       <Table.Td>
-        <Text fw={600} size="sm">{job.name}</Text>
+        <Text fw={700} size="sm">{job.name}</Text>
         <Text size="xs" c="dimmed">{new Date(job.createdAt).toLocaleString('vi-VN')}</Text>
       </Table.Td>
       <Table.Td>
@@ -384,7 +556,7 @@ function JobRow({ job, getStatusColor, getStatusLabel, onViewLog, onDelete }: an
                 animated={job.status === 'running'}
                 style={{ flex: 1, minWidth: 80 }}
               />
-              <Text size="xs" fw={500} style={{ flexShrink: 0 }}>{pct}%</Text>
+              <Text size="xs" fw={700} style={{ flexShrink: 0 }}>{pct}%</Text>
             </Group>
             <Text size="xs" c="dimmed">{job.progress.current} / {job.progress.total}</Text>
           </Stack>
@@ -397,7 +569,7 @@ function JobRow({ job, getStatusColor, getStatusLabel, onViewLog, onDelete }: an
           <Stack gap={2}>
             <Group gap={4}>
               <IconClock size={12} style={{ opacity: 0.5 }} />
-              <Text size="xs" fw={500}>{duration}</Text>
+              <Text size="xs" fw={600}>{duration}</Text>
             </Group>
             {eta !== null && (
               <Text size="xs" c="dimmed">ETA ~{formatDuration(eta)}</Text>

@@ -1,6 +1,6 @@
 'use client';
 import { Paper, Progress, Text, Stack, Group, ScrollArea, ThemeIcon, Badge, Loader } from '@mantine/core';
-import { IconCheck, IconX, IconRefresh } from '@tabler/icons-react';
+import { IconCheck, IconX, IconRefresh, IconAlertTriangle } from '@tabler/icons-react';
 import { StreamEvent } from '@/hooks/useStreamTask';
 
 interface ProgressLogProps {
@@ -13,7 +13,7 @@ interface ProgressLogProps {
 function StatusIcon({ status }: { status?: string }) {
   if (status === 'success') return <IconCheck size={12} />;
   if (status === 'error') return <IconX size={12} />;
-  if (status === 'already_exists') return <IconCheck size={12} />;
+  if (status === 'already_exists') return <IconAlertTriangle size={12} />;
   return <IconRefresh size={12} className="spinning" />;
 }
 
@@ -21,7 +21,7 @@ function statusColor(status?: string) {
   if (status === 'success') return 'teal';
   if (status === 'error') return 'red';
   if (status === 'already_exists') return 'orange';
-  return 'blue';
+  return 'indigo';
 }
 
 function statusLabel(status?: string) {
@@ -37,25 +37,24 @@ export default function ProgressLog({ loading, progress, logs, isDone }: Progres
   const percentage = progress.total > 0 ? Math.round((progress.current / progress.total) * 100) : 0;
   const successCount = logs.filter(l => l.status === 'success').length;
   const errorCount = logs.filter(l => l.status === 'error').length;
-  const processingCount = logs.filter(l => l.status === 'processing').length;
 
   return (
-    <Paper shadow="xs" p="md" radius="md" withBorder mt="md">
-      <Stack gap="sm">
+    <Paper withBorder p="lg" radius="lg" mt="xl" style={{ background: 'var(--mantine-color-default-hover)' }}>
+      <Stack gap="md">
         {/* Header */}
         <Group justify="space-between" align="center">
           <Group gap="xs">
-            {loading && !isDone && <Loader size={14} color="blue" />}
+            {loading && !isDone && <Loader size={16} color="indigo" />}
             <Text fw={700} size="sm">
-              {isDone ? '✅ Hoàn tất xử lý' : '⏳ Đang xử lý...'}
+              {isDone ? '✅ Hoàn tất quá trình xử lý' : '⚡ Đang thực hiện tác vụ...'}
             </Text>
           </Group>
           <Group gap="xs">
-            {successCount > 0 && <Badge color="teal" size="sm" radius="sm">✓ {successCount}</Badge>}
-            {errorCount > 0 && <Badge color="red" size="sm" radius="sm">✗ {errorCount}</Badge>}
-            <Text size="xs" c="dimmed" fw={600}>
+            {successCount > 0 && <Badge color="teal" size="sm" radius="md">✓ {successCount} thành công</Badge>}
+            {errorCount > 0 && <Badge color="red" size="sm" radius="md">✗ {errorCount} lỗi</Badge>}
+            <Badge color="indigo" variant="light" size="sm" radius="md">
               {progress.current} / {progress.total}
-            </Text>
+            </Badge>
           </Group>
         </Group>
 
@@ -63,25 +62,32 @@ export default function ProgressLog({ loading, progress, logs, isDone }: Progres
         <Progress
           value={percentage}
           animated={loading && !isDone}
-          color={isDone ? (errorCount > 0 ? 'orange' : 'teal') : 'blue'}
+          color={isDone ? (errorCount > 0 ? 'orange' : 'teal') : 'indigo'}
           size="md"
           radius="xl"
         />
 
         {/* Live Log */}
-        <ScrollArea h={220} type="auto" offsetScrollbars scrollbarSize={6}>
+        <ScrollArea h={240} type="auto" offsetScrollbars scrollbarSize={6}>
           <Stack gap={6}>
             {logs.map((log, i) => {
               const label = log.url || log.input || log.email || '';
               const isProcessing = log.status === 'processing';
               return (
-                <Group key={i} gap="xs" align="flex-start" wrap="nowrap" style={{
-                  background: isProcessing ? 'var(--mantine-color-blue-0)' : undefined,
-                  borderRadius: 6,
-                  padding: '4px 6px'
-                }}>
+                <Group
+                  key={i}
+                  gap="xs"
+                  align="flex-start"
+                  wrap="nowrap"
+                  style={{
+                    background: isProcessing ? 'rgba(99, 102, 241, 0.08)' : 'transparent',
+                    borderRadius: 8,
+                    padding: '6px 10px',
+                    border: isProcessing ? '1px solid rgba(99, 102, 241, 0.2)' : '1px solid transparent'
+                  }}
+                >
                   <ThemeIcon
-                    size={20}
+                    size={22}
                     radius="xl"
                     color={statusColor(log.status)}
                     variant="light"
@@ -90,14 +96,14 @@ export default function ProgressLog({ loading, progress, logs, isDone }: Progres
                     <StatusIcon status={log.status} />
                   </ThemeIcon>
                   <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
-                    <Text size="xs" style={{ wordBreak: 'break-all', lineHeight: 1.4 }}>
+                    <Text size="xs" fw={500} style={{ wordBreak: 'break-all', lineHeight: 1.4 }}>
                       {label}
                       {log.serviceName && (
                         <Text span size="xs" c="dimmed"> — {log.serviceName}</Text>
                       )}
                     </Text>
                     {log.status === 'error' && log.error && (
-                      <Text size="xs" c="red" style={{ wordBreak: 'break-all' }}>
+                      <Text size="xs" c="red" fw={500} style={{ wordBreak: 'break-all' }}>
                         ⚠ {log.error}
                       </Text>
                     )}
@@ -106,9 +112,9 @@ export default function ProgressLog({ loading, progress, logs, isDone }: Progres
                         href={log.fileUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        style={{ fontSize: '11px', color: 'var(--mantine-color-teal-6)' }}
+                        style={{ fontSize: '11px', color: 'var(--mantine-color-indigo-filled)', fontWeight: 600 }}
                       >
-                        🔗 Mở Sheet {log.sheetTitle ? `(${log.sheetTitle})` : ''}
+                        🔗 Mở Google Sheet {log.sheetTitle ? `(${log.sheetTitle})` : ''}
                       </a>
                     )}
                   </Stack>

@@ -22,6 +22,10 @@ interface AppState {
   driveFiles: { id: string; name: string }[];
   notificationsList: AppNotification[];
   unreadNotificationsCount: number;
+  activeTab: string;
+  jobStatusFilter: string;
+  setActiveTab: (tab: string) => void;
+  setJobStatusFilter: (filter: string) => void;
   fetchJobs: () => Promise<void>;
   fetchConfig: () => Promise<void>;
   fetchSelectors: (sourceSheetId?: string) => Promise<void>;
@@ -48,6 +52,20 @@ export const useAppStore = create<AppState>((set, get) => ({
   driveFiles: [],
   notificationsList: [],
   unreadNotificationsCount: 0,
+  activeTab: 'dashboard',
+  jobStatusFilter: 'all',
+
+  setActiveTab: (tab: string) => {
+    set({ activeTab: tab });
+    if (typeof window !== 'undefined') {
+      const newUrl = tab === 'dashboard' ? '/' : `/?tab=${tab}`;
+      window.history.replaceState(null, '', newUrl);
+    }
+  },
+
+  setJobStatusFilter: (filter: string) => {
+    set({ jobStatusFilter: filter });
+  },
 
   fetchJobs: async () => {
     try {
