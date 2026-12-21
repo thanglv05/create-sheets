@@ -31,6 +31,7 @@ interface AppState {
   fetchSelectors: (sourceSheetId?: string) => Promise<void>;
   startQueue: () => Promise<void>;
   addLog: (log: any) => void;
+  clearLogs: () => void;
   setQueueStatus: (status: { running: boolean; currentJobId: string | null }) => void;
   patchJobProgress: (jobId: string, current: number, total: number) => void;
   patchJobLog: (jobId: string, log: any) => void;
@@ -128,6 +129,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   addLog: (log) => set((state) => ({ logs: [...state.logs, log].slice(-1000) })),
+  clearLogs: () => set({ logs: [] }),
   
   setQueueStatus: (status) => set({ 
     isQueueRunning: status.running, 

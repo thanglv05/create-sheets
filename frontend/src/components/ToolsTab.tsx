@@ -3,14 +3,15 @@ import {
   Paper, Title, Text, Tabs, TextInput, Textarea, Button,
   Table, Group, SimpleGrid, ActionIcon, MultiSelect,
   Collapse, Select, ThemeIcon, Box, Badge, NumberInput,
-  SegmentedControl, Stack, Tooltip, CopyButton
+  SegmentedControl, Stack, Tooltip, CopyButton, Checkbox
 } from '@mantine/core';
 import {
   IconUsers, IconLink, IconUpload, IconTag, IconRobot,
   IconSearch, IconPlus, IconTrash, IconSettings, IconTool,
   IconMail, IconTargetArrow, IconChevronDown, IconChevronUp,
   IconCopy, IconSparkles, IconLayersIntersect, IconClipboard,
-  IconEraser, IconArrowRight, IconCheck, IconExternalLink
+  IconEraser, IconArrowRight, IconCheck, IconExternalLink,
+  IconFolder, IconFileSpreadsheet
 } from '@tabler/icons-react';
 import { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
@@ -224,6 +225,7 @@ export default function ToolsTab() {
 
   // ── 3. Push data ──
   const { config } = useAppStore();
+  const [pushDataSource, setPushDataSource] = useState<'drive' | 'api'>('drive');
   const [pdRows, setPdRows] = useState<any[]>([{ sheetIdOrUrl: '', setId: '' }]);
   const [pdApiBase, setPdApiBase] = useState('');
   const [pdApiKey, setPdApiKey] = useState('');
@@ -231,6 +233,24 @@ export default function ToolsTab() {
   const [bulkText, setBulkText] = useState('');
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [advancedOpened, { toggle: toggleAdvanced }] = useDisclosure(false);
+
+  // ── 3b. Push Report from Google Drive Folder ──
+  const [reportFolderUrl, setReportFolderUrl] = useState('https://drive.google.com/drive/folders/1pO7fYK1oKx6JJMvw95FMrDlTfp9MkOBm?usp=sharing');
+  const [driveDestFolderId, setDriveDestFolderId] = useState('');
+  const [driveServiceName, setDriveServiceName] = useState('Entity');
+  const [scanLoading, setScanLoading] = useState(false);
+  const [scanItems, setScanItems] = useState<Array<{
+    fileId: string;
+    fileName: string;
+    fileSize: number;
+    prefix: string;
+    matchedSheetId: string | null;
+    matchedSheetName: string | null;
+    matchedSheetUrl: string | null;
+    status: 'matched' | 'unmatched';
+    selected: boolean;
+  }>>([]);
+  const driveReportStream = useStreamTask();
 
   // ── 4. Cập nhật trạng thái ──
   const [usSheetName, setUsSheetName] = useState('');
@@ -267,8 +287,9 @@ export default function ToolsTab() {
     if (config) {
       if (!pdApiKey && config.pushDataApiKey) setPdApiKey(config.pushDataApiKey);
       if (!pdApiBase && config.pushDataApiBase) setPdApiBase(config.pushDataApiBase);
+      if (!driveDestFolderId && config.folderId) setDriveDestFolderId(config.folderId);
     }
-  }, [config, pdApiKey, pdApiBase]);
+  }, [config, pdApiKey, pdApiBase, driveDestFolderId]);
 
   // ── Calculations for Email Distribution Mode ──
   const ieUrlLines = useMemo(() => ieUrls.split('\n').map(u => u.trim()).filter(Boolean), [ieUrls]);
@@ -276,13 +297,8 @@ export default function ToolsTab() {
 
   const estimatedProcessedCount = useMemo(() => {
     if (ieUrlLines.length === 0 || ieEmailLines.length === 0) return 0;
-    if (ieFillMode === 'all_same') return ieUrlLines.length;
-    if (ieFillMode === 'custom_n') {
-      const n = Math.max(1, ieSetsPerEmail || 2);
-      return Math.min(ieUrlLines.length, ieEmailLines.length * n);
-    }
-    return Math.min(ieUrlLines.length, ieEmailLines.length);
-  }, [ieUrlLines, ieEmailLines, ieFillMode, ieSetsPerEmail]);
+    return ieUrlLines.length;
+  }, [ieUrlLines, ieEmailLines]);
 
   // ── Handlers ──
   const searchConfirmed = async () => {
@@ -335,6 +351,61 @@ export default function ToolsTab() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleScanReportFolder = async () => {
+    if (!reportFolderUrl.trim()) {
+      notifications.show({ title: 'Cảnh báo', message: 'Vui lòng nhập Link hoặc ID Thư mục Report!', color: 'orange' });
+      return;
+    }
+    setScanLoading(true);
+    try {
+      const res = await axios.post('/api/tools/scan-report-drive', {
+        reportFolderInput: reportFolderUrl,
+        targetFolderId: driveDestFolderId || undefined,
+      });
+      const data = res.data;
+      const itemsWithSelect = (data.items || []).map((it: any) => ({
+        ...it,
+        selected: it.status === 'matched',
+      }));
+      setScanItems(itemsWithSelect);
+      notifications.show({
+        title: 'Quét thành công 🎉',
+        message: `Tìm thấy ${data.totalFiles} file. Đã khớp tự động ${data.matchedCount} Google Sheets!`,
+        color: 'teal',
+      });
+    } catch (err: any) {
+      notifications.show({
+        title: 'Lỗi quét thư mục',
+        message: err.response?.data?.error || err.message,
+        color: 'red',
+      });
+    } finally {
+      setScanLoading(false);
+    }
+  };
+
+  const handlePushReportDrive = async () => {
+    const selected = scanItems.filter(i => i.selected && i.matchedSheetId);
+    if (selected.length === 0) {
+      notifications.show({ title: 'Cảnh báo', message: 'Chưa có file nào được chọn hoặc được khớp để đẩy!', color: 'orange' });
+      return;
+    }
+    await driveReportStream.run('/api/tools/push-report-drive', {
+      reportFolderInput: reportFolderUrl,
+      targetFolderId: driveDestFolderId || undefined,
+      serviceName: driveServiceName,
+      items: selected,
+    });
+  };
+
+  const handleToggleSelectAll = (checked: boolean) => {
+    setScanItems(scanItems.map(i => i.matchedSheetId ? { ...i, selected: checked } : i));
+  };
+
+  const handleToggleSelectItem = (index: number) => {
+    setScanItems(scanItems.map((item, idx) => idx === index ? { ...item, selected: !item.selected } : item));
   };
 
   const updateStatus = async () => {
@@ -634,155 +705,86 @@ export default function ToolsTab() {
         {/* ════════ 3. PUSH DATA ════════ */}
         {activeSubTab === 'push-data' && (
           <Stack gap="lg">
-            {/* Advanced Settings Drawer */}
-            <Paper p="md" radius="lg" className="glass-panel">
-              <Group justify="space-between" align="center">
-                <Group gap="xs">
-                  <IconSettings size={18} color="var(--mantine-color-teal-6)" />
-                  <Text size="sm" fw={700}>Cấu hình kết nối API Server</Text>
-                </Group>
-                <Button variant="subtle" size="xs" color="gray" onClick={toggleAdvanced} rightSection={advancedOpened ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />}>
-                  {advancedOpened ? 'Thu gọn' : 'Chỉnh sửa'}
-                </Button>
-              </Group>
-              {advancedOpened && (
-                <Box mt="md" pt="md" style={{ borderTop: '1px solid var(--border-subtle)' }}>
-                  <SimpleGrid cols={{ base: 1, sm: 2 }} mb="sm">
-                    <TextInput label="API Key" placeholder="Nhập API Key..." value={pdApiKey} onChange={e => setPdApiKey(e.target.value)} size="md" />
-                    <TextInput label="API Base URL" placeholder="https://api.example.com" value={pdApiBase} onChange={e => setPdApiBase(e.target.value)} size="md" />
-                  </SimpleGrid>
-                </Box>
-              )}
-            </Paper>
-
-            {config?.nameMap && (
-              <Paper p="md" radius="lg" className="glass-panel">
-                <MultiSelect
-                  label="Bộ lọc Dịch vụ Push Data"
-                  description="Chọn cụ thể hoặc để trống để chạy tất cả dịch vụ phù hợp"
-                  placeholder="Tất cả dịch vụ"
-                  data={Object.keys(config.nameMap)}
-                  value={selectedServices}
-                  onChange={setSelectedServices}
-                  clearable
-                  searchable
-                  size="md"
-                />
-              </Paper>
-            )}
-
-            {/* Input Mode Selector */}
-            <Paper p="xl" radius="lg" className="glass-panel">
+            {/* Source Mode Switcher */}
+            <Paper p="xs" radius="lg" className="glass-panel">
               <SegmentedControl
-                value={inputMode}
-                onChange={(val) => setInputMode(val as 'manual' | 'bulk')}
+                value={pushDataSource}
+                onChange={(val) => setPushDataSource(val as 'drive' | 'api')}
                 data={[
-                  { label: '📋 Nhập dòng thủ công', value: 'manual' },
-                  { label: '⚡ Dán hàng loạt (Bulk Import)', value: 'bulk' },
+                  { label: '📁 Đẩy Report từ Thư mục Google Drive (Khuyên Dùng)', value: 'drive' },
+                  { label: '⚡ Push Data qua API Likepion (Set ID)', value: 'api' },
                 ]}
                 fullWidth
                 size="sm"
-                mb="lg"
               />
+            </Paper>
 
-              {inputMode === 'bulk' && (
-                <>
-                  <InputToolbar
-                    label="Dán danh sách ID bộ và Link Sheet"
-                    description="Định dạng hỗ trợ: ID Bộ | Link Sheet (ngăn cách bởi |, tab, dấu phẩy)"
-                    required
-                    text={bulkText}
-                    onClear={() => setBulkText('')}
-                    onPasteSample={() => setBulkText("019e2eba-bede-763d-9152-3c76ad000fee | https://enterhome.com.vn/du-an-van-phong\n019e2eba-bede-763d-9152-3c76ad000fee | https://docs.google.com/spreadsheets/d/1gQwCLvj...")}
-                  />
-                  <Textarea
-                    placeholder={"019e2eba-bede-763d-9152-3c76ad000fee | https://enterhome.com.vn/du-an-van-phong"}
-                    rows={8}
-                    value={bulkText}
-                    onChange={(e) => setBulkText(e.target.value)}
-                    className="code-editor-area"
-                    mb="md"
-                  />
-                  <Button
-                    variant="gradient"
-                    gradient={activeMeta.gradient}
-                    size="md"
-                    radius="md"
-                    fw={700}
-                    leftSection={<IconCopy size={18} />}
-                    onClick={handleBulkImport}
-                  >
-                    Phân tích & Nạp vào danh sách
-                  </Button>
-                </>
-              )}
+            {/* ───── MODE 1: DRIVE REPORT FOLDER ───── */}
+            {pushDataSource === 'drive' && (
+              <Stack gap="lg">
+                <Paper p="xl" radius="lg" className="glass-panel">
+                  <Text size="sm" fw={700} mb="xs">
+                    📁 Cấu hình Thư mục Report & Thư mục Sheets đích
+                  </Text>
+                  <Text size="xs" c="dimmed" mb="md">
+                    Hệ thống sẽ quét toàn bộ file Excel report (.xlsx) trong thư mục Report trên Drive, tự động nhận diện tiền tố (Username/Slug) và ghép cặp tương ứng với từng file Google Sheets.
+                  </Text>
 
-              {inputMode === 'manual' && (
-                <>
-                  <Group justify="space-between" mb="md" align="center">
-                    <Text size="sm" fw={700}>
-                      Danh sách nhiệm vụ ({pdRows.length})
-                    </Text>
-                    {pdRows.length > 0 && (
-                      <Button variant="subtle" color="red" size="xs" onClick={() => setPdRows([])}>
-                        Xóa tất cả
+                  <Stack gap="md">
+                    <TextInput
+                      label="Link hoặc ID Thư mục Report (Google Drive)"
+                      description="Thư mục chứa các file Excel report như xehyundai_backlink-entity-..., tuonglongan_..."
+                      placeholder="https://drive.google.com/drive/folders/1pO7fYK1oKx6JJMvw95FMrDlTfp9MkOBm?usp=sharing"
+                      value={reportFolderUrl}
+                      onChange={(e) => setReportFolderUrl(e.target.value)}
+                      size="md"
+                      required
+                      rightSection={
+                        <Tooltip label="Dán link thư mục mẫu" withArrow>
+                          <ActionIcon
+                            variant="subtle"
+                            color="teal"
+                            onClick={() => setReportFolderUrl('https://drive.google.com/drive/folders/1pO7fYK1oKx6JJMvw95FMrDlTfp9MkOBm?usp=sharing')}
+                          >
+                            <IconCopy size={16} />
+                          </ActionIcon>
+                        </Tooltip>
+                      }
+                    />
+
+                    <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+                      <TextInput
+                        label="Thư mục chứa Google Sheets đích (Folder ID)"
+                        description="Mặc định lấy theo cấu hình trung tâm (Config)"
+                        placeholder="13kD0llWsXd6CfMhLQFdhJVvJe56SaJxh"
+                        value={driveDestFolderId}
+                        onChange={(e) => setDriveDestFolderId(e.target.value)}
+                        size="md"
+                      />
+                      <Select
+                        label="Dịch vụ / Tab đích trong Google Sheet"
+                        description="Chọn tab nhận dữ liệu (ví dụ: ENTITY, LINK CLOUD, ...)"
+                        data={['Entity', 'Link Cloud', 'GG Stacking', 'Share Social', 'Blog 2.0', 'Blog Comment', 'Podcast']}
+                        value={driveServiceName}
+                        onChange={(val) => setDriveServiceName(val || 'Entity')}
+                        size="md"
+                      />
+                    </SimpleGrid>
+
+                    <Group justify="space-between" mt="md" wrap="wrap">
+                      <Button
+                        variant="light"
+                        color="teal"
+                        size="md"
+                        radius="md"
+                        fw={700}
+                        leftSection={<IconSearch size={18} />}
+                        onClick={handleScanReportFolder}
+                        loading={scanLoading}
+                      >
+                        🔍 Quét & Khớp File Report
                       </Button>
-                    )}
-                  </Group>
 
-                  {pdRows.length === 0 ? (
-                    <Text c="dimmed" fs="italic" py="xl" ta="center" size="sm">
-                      Chưa có dòng nào. Bấm &quot;Thêm dòng&quot; hoặc dùng tab Bulk Import.
-                    </Text>
-                  ) : (
-                    <Table striped withTableBorder highlightOnHover mb="md">
-                      <Table.Thead>
-                        <Table.Tr>
-                          <Table.Th style={{ width: 45, fontWeight: 700 }}>#</Table.Th>
-                          <Table.Th style={{ fontWeight: 700 }}>URL Website / Link Google Sheet / ID</Table.Th>
-                          <Table.Th style={{ width: 330, fontWeight: 700 }}>Set ID (UUID)</Table.Th>
-                          <Table.Th style={{ width: 60, textAlign: 'center', fontWeight: 700 }}>Xóa</Table.Th>
-                        </Table.Tr>
-                      </Table.Thead>
-                      <Table.Tbody>
-                        {pdRows.map((r, i) => (
-                          <Table.Tr key={i}>
-                            <Table.Td style={{ verticalAlign: 'middle', fontWeight: 600, fontSize: 13 }}>{i + 1}</Table.Td>
-                            <Table.Td style={{ verticalAlign: 'middle' }}>
-                              <TextInput
-                                placeholder="Dán link Sheet hoặc URL web..."
-                                value={r.sheetIdOrUrl || ''}
-                                onChange={(e) => { const n = [...pdRows]; n[i].sheetIdOrUrl = e.target.value; setPdRows(n); }}
-                                variant="unstyled"
-                                size="sm"
-                              />
-                            </Table.Td>
-                            <Table.Td style={{ verticalAlign: 'middle' }}>
-                              <TextInput
-                                placeholder="Nhập Set ID..."
-                                value={r.setId || ''}
-                                onChange={(e) => { const n = [...pdRows]; n[i].setId = e.target.value; setPdRows(n); }}
-                                variant="unstyled"
-                                size="sm"
-                                style={{ fontFamily: 'monospace' }}
-                              />
-                            </Table.Td>
-                            <Table.Td style={{ verticalAlign: 'middle', textAlign: 'center' }}>
-                              <ActionIcon color="red" variant="subtle" onClick={() => setPdRows(pdRows.filter((_, idx) => idx !== i))}>
-                                <IconTrash size={16} />
-                              </ActionIcon>
-                            </Table.Td>
-                          </Table.Tr>
-                        ))}
-                      </Table.Tbody>
-                    </Table>
-                  )}
-
-                  <Group justify="space-between" mt="md">
-                    <Button variant="default" radius="md" size="sm" leftSection={<IconPlus size={15} />} onClick={() => setPdRows([...pdRows, { sheetIdOrUrl: '', setId: '' }])}>
-                      Thêm dòng nhiệm vụ
-                    </Button>
-                    {pdRows.length > 0 && (
                       <Button
                         variant="gradient"
                         gradient={activeMeta.gradient}
@@ -790,17 +792,323 @@ export default function ToolsTab() {
                         radius="md"
                         fw={700}
                         leftSection={<IconUpload size={18} />}
-                        onClick={pushData}
-                        loading={loading}
+                        onClick={handlePushReportDrive}
+                        loading={driveReportStream.loading}
+                        disabled={scanItems.filter((i) => i.selected).length === 0}
                         style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
                       >
-                        Bắt đầu Push ({pdRows.length} jobs)
+                        🚀 Bắt đầu Đẩy ({scanItems.filter((i) => i.selected).length} Files) vào Sheets
                       </Button>
-                    )}
+                    </Group>
+                  </Stack>
+                </Paper>
+
+                {/* Scan Results Table */}
+                {scanItems.length > 0 && (
+                  <Paper p="xl" radius="lg" className="glass-panel">
+                    <Group justify="space-between" align="center" mb="md" wrap="wrap">
+                      <Group gap="xs">
+                        <Text size="sm" fw={700}>
+                          Danh sách File Report ({scanItems.length})
+                        </Text>
+                        <Badge color="teal" variant="light" size="sm">
+                          Đã khớp: {scanItems.filter((i) => i.status === 'matched').length}
+                        </Badge>
+                        {scanItems.some((i) => i.status === 'unmatched') && (
+                          <Badge color="red" variant="light" size="sm">
+                            Chưa khớp: {scanItems.filter((i) => i.status === 'unmatched').length}
+                          </Badge>
+                        )}
+                      </Group>
+
+                      <Group gap="xs">
+                        <Button
+                          variant="subtle"
+                          size="xs"
+                          color="teal"
+                          onClick={() => handleToggleSelectAll(true)}
+                        >
+                          Chọn tất cả file đã khớp
+                        </Button>
+                        <Button
+                          variant="subtle"
+                          size="xs"
+                          color="gray"
+                          onClick={() => handleToggleSelectAll(false)}
+                        >
+                          Bỏ chọn tất cả
+                        </Button>
+                      </Group>
+                    </Group>
+
+                    <Table striped withTableBorder highlightOnHover mb="md">
+                      <Table.Thead>
+                        <Table.Tr>
+                          <Table.Th style={{ width: 40 }}>
+                            <Checkbox
+                              checked={scanItems.length > 0 && scanItems.filter(i => i.matchedSheetId).every(i => i.selected)}
+                              indeterminate={scanItems.some(i => i.selected) && !scanItems.filter(i => i.matchedSheetId).every(i => i.selected)}
+                              onChange={(e) => handleToggleSelectAll(e.currentTarget.checked)}
+                            />
+                          </Table.Th>
+                          <Table.Th style={{ width: 45, fontWeight: 700 }}>#</Table.Th>
+                          <Table.Th style={{ fontWeight: 700 }}>File Report (.xlsx) trên Drive</Table.Th>
+                          <Table.Th style={{ width: 150, fontWeight: 700 }}>Tiền tố / Username</Table.Th>
+                          <Table.Th style={{ fontWeight: 700 }}>Google Sheet đích tương ứng</Table.Th>
+                          <Table.Th style={{ width: 140, textAlign: 'center', fontWeight: 700 }}>Trạng thái</Table.Th>
+                        </Table.Tr>
+                      </Table.Thead>
+                      <Table.Tbody>
+                        {scanItems.map((item, idx) => (
+                          <Table.Tr key={item.fileId || idx} style={{ opacity: item.matchedSheetId ? 1 : 0.65 }}>
+                            <Table.Td>
+                              <Checkbox
+                                checked={item.selected}
+                                disabled={!item.matchedSheetId}
+                                onChange={() => handleToggleSelectItem(idx)}
+                              />
+                            </Table.Td>
+                            <Table.Td style={{ fontWeight: 600, fontSize: 13 }}>{idx + 1}</Table.Td>
+                            <Table.Td>
+                              <Group gap={6}>
+                                <IconFileSpreadsheet size={16} color="var(--mantine-color-teal-6)" />
+                                <Text size="xs" fw={600} style={{ wordBreak: 'break-all' }}>
+                                  {item.fileName}
+                                </Text>
+                              </Group>
+                            </Table.Td>
+                            <Table.Td>
+                              <Badge size="xs" variant="outline" color="cyan">
+                                {item.prefix}
+                              </Badge>
+                            </Table.Td>
+                            <Table.Td>
+                              {item.matchedSheetName ? (
+                                <Group gap={6} wrap="nowrap">
+                                  <a
+                                    href={item.matchedSheetUrl || '#'}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{
+                                      color: 'var(--mantine-color-teal-6)',
+                                      fontWeight: 600,
+                                      fontSize: 13,
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: 4,
+                                      wordBreak: 'break-all',
+                                    }}
+                                  >
+                                    {item.matchedSheetName}
+                                    <IconExternalLink size={13} />
+                                  </a>
+                                </Group>
+                              ) : (
+                                <Text size="xs" c="dimmed" fs="italic">
+                                  Không tìm thấy Sheet trong thư mục
+                                </Text>
+                              )}
+                            </Table.Td>
+                            <Table.Td style={{ textAlign: 'center' }}>
+                              {item.status === 'matched' ? (
+                                <Badge color="teal" variant="light" size="sm">
+                                  Đã khớp
+                                </Badge>
+                              ) : (
+                                <Badge color="red" variant="light" size="sm">
+                                  Chưa khớp
+                                </Badge>
+                              )}
+                            </Table.Td>
+                          </Table.Tr>
+                        ))}
+                      </Table.Tbody>
+                    </Table>
+                  </Paper>
+                )}
+
+                {/* Progress Log for Drive Push */}
+                <ProgressLog
+                  loading={driveReportStream.loading}
+                  progress={driveReportStream.progress}
+                  logs={driveReportStream.logs}
+                  isDone={driveReportStream.isDone}
+                />
+              </Stack>
+            )}
+
+            {/* ───── MODE 2: API LIKEPION ───── */}
+            {pushDataSource === 'api' && (
+              <Stack gap="lg">
+                {/* Advanced Settings Drawer */}
+                <Paper p="md" radius="lg" className="glass-panel">
+                  <Group justify="space-between" align="center">
+                    <Group gap="xs">
+                      <IconSettings size={18} color="var(--mantine-color-teal-6)" />
+                      <Text size="sm" fw={700}>Cấu hình kết nối API Server</Text>
+                    </Group>
+                    <Button variant="subtle" size="xs" color="gray" onClick={toggleAdvanced} rightSection={advancedOpened ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />}>
+                      {advancedOpened ? 'Thu gọn' : 'Chỉnh sửa'}
+                    </Button>
                   </Group>
-                </>
-              )}
-            </Paper>
+                  {advancedOpened && (
+                    <Box mt="md" pt="md" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+                      <SimpleGrid cols={{ base: 1, sm: 2 }} mb="sm">
+                        <TextInput label="API Key" placeholder="Nhập API Key..." value={pdApiKey} onChange={e => setPdApiKey(e.target.value)} size="md" />
+                        <TextInput label="API Base URL" placeholder="https://api.example.com" value={pdApiBase} onChange={e => setPdApiBase(e.target.value)} size="md" />
+                      </SimpleGrid>
+                    </Box>
+                  )}
+                </Paper>
+
+                {config?.nameMap && (
+                  <Paper p="md" radius="lg" className="glass-panel">
+                    <MultiSelect
+                      label="Bộ lọc Dịch vụ Push Data"
+                      description="Chọn cụ thể hoặc để trống để chạy tất cả dịch vụ phù hợp"
+                      placeholder="Tất cả dịch vụ"
+                      data={Object.keys(config.nameMap)}
+                      value={selectedServices}
+                      onChange={setSelectedServices}
+                      clearable
+                      searchable
+                      size="md"
+                    />
+                  </Paper>
+                )}
+
+                {/* Input Mode Selector */}
+                <Paper p="xl" radius="lg" className="glass-panel">
+                  <SegmentedControl
+                    value={inputMode}
+                    onChange={(val) => setInputMode(val as 'manual' | 'bulk')}
+                    data={[
+                      { label: '📋 Nhập dòng thủ công', value: 'manual' },
+                      { label: '⚡ Dán hàng loạt (Bulk Import)', value: 'bulk' },
+                    ]}
+                    fullWidth
+                    size="sm"
+                    mb="lg"
+                  />
+
+                  {inputMode === 'bulk' && (
+                    <>
+                      <InputToolbar
+                        label="Dán danh sách ID bộ và Link Sheet"
+                        description="Định dạng hỗ trợ: ID Bộ | Link Sheet (ngăn cách bởi |, tab, dấu phẩy)"
+                        required
+                        text={bulkText}
+                        onClear={() => setBulkText('')}
+                        onPasteSample={() => setBulkText("019e2eba-bede-763d-9152-3c76ad000fee | https://enterhome.com.vn/du-an-van-phong\n019e2eba-bede-763d-9152-3c76ad000fee | https://docs.google.com/spreadsheets/d/1gQwCLvj...")}
+                      />
+                      <Textarea
+                        placeholder={"019e2eba-bede-763d-9152-3c76ad000fee | https://enterhome.com.vn/du-an-van-phong"}
+                        rows={8}
+                        value={bulkText}
+                        onChange={(e) => setBulkText(e.target.value)}
+                        className="code-editor-area"
+                        mb="md"
+                      />
+                      <Button
+                        variant="gradient"
+                        gradient={activeMeta.gradient}
+                        size="md"
+                        radius="md"
+                        fw={700}
+                        leftSection={<IconCopy size={18} />}
+                        onClick={handleBulkImport}
+                      >
+                        Phân tích & Nạp vào danh sách
+                      </Button>
+                    </>
+                  )}
+
+                  {inputMode === 'manual' && (
+                    <>
+                      <Group justify="space-between" mb="md" align="center">
+                        <Text size="sm" fw={700}>
+                          Danh sách nhiệm vụ ({pdRows.length})
+                        </Text>
+                        {pdRows.length > 0 && (
+                          <Button variant="subtle" color="red" size="xs" onClick={() => setPdRows([])}>
+                            Xóa tất cả
+                          </Button>
+                        )}
+                      </Group>
+
+                      {pdRows.length === 0 ? (
+                        <Text c="dimmed" fs="italic" py="xl" ta="center" size="sm">
+                          Chưa có dòng nào. Bấm &quot;Thêm dòng&quot; hoặc dùng tab Bulk Import.
+                        </Text>
+                      ) : (
+                        <Table striped withTableBorder highlightOnHover mb="md">
+                          <Table.Thead>
+                            <Table.Tr>
+                              <Table.Th style={{ width: 45, fontWeight: 700 }}>#</Table.Th>
+                              <Table.Th style={{ fontWeight: 700 }}>URL Website / Link Google Sheet / ID</Table.Th>
+                              <Table.Th style={{ width: 330, fontWeight: 700 }}>Set ID (UUID)</Table.Th>
+                              <Table.Th style={{ width: 60, textAlign: 'center', fontWeight: 700 }}>Xóa</Table.Th>
+                            </Table.Tr>
+                          </Table.Thead>
+                          <Table.Tbody>
+                            {pdRows.map((r, i) => (
+                              <Table.Tr key={i}>
+                                <Table.Td style={{ verticalAlign: 'middle', fontWeight: 600, fontSize: 13 }}>{i + 1}</Table.Td>
+                                <Table.Td style={{ verticalAlign: 'middle' }}>
+                                  <TextInput
+                                    placeholder="Dán link Sheet hoặc URL web..."
+                                    value={r.sheetIdOrUrl || ''}
+                                    onChange={(e) => { const n = [...pdRows]; n[i].sheetIdOrUrl = e.target.value; setPdRows(n); }}
+                                    variant="unstyled"
+                                    size="sm"
+                                  />
+                                </Table.Td>
+                                <Table.Td style={{ verticalAlign: 'middle' }}>
+                                  <TextInput
+                                    placeholder="Nhập Set ID..."
+                                    value={r.setId || ''}
+                                    onChange={(e) => { const n = [...pdRows]; n[i].setId = e.target.value; setPdRows(n); }}
+                                    variant="unstyled"
+                                    size="sm"
+                                    style={{ fontFamily: 'monospace' }}
+                                  />
+                                </Table.Td>
+                                <Table.Td style={{ verticalAlign: 'middle', textAlign: 'center' }}>
+                                  <ActionIcon color="red" variant="subtle" onClick={() => setPdRows(pdRows.filter((_, idx) => idx !== i))}>
+                                    <IconTrash size={16} />
+                                  </ActionIcon>
+                                </Table.Td>
+                              </Table.Tr>
+                            ))}
+                          </Table.Tbody>
+                        </Table>
+                      )}
+
+                      <Group justify="space-between" mt="md">
+                        <Button variant="default" radius="md" size="sm" leftSection={<IconPlus size={15} />} onClick={() => setPdRows([...pdRows, { sheetIdOrUrl: '', setId: '' }])}>
+                          Thêm dòng nhiệm vụ
+                        </Button>
+                        {pdRows.length > 0 && (
+                          <Button
+                            variant="gradient"
+                            gradient={activeMeta.gradient}
+                            size="md"
+                            radius="md"
+                            fw={700}
+                            leftSection={<IconUpload size={18} />}
+                            onClick={pushData}
+                            loading={loading}
+                            style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
+                          >
+                            Bắt đầu Push ({pdRows.length} jobs)
+                          </Button>
+                        )}
+                      </Group>
+                    </>
+                  )}
+                </Paper>
+              </Stack>
+            )}
           </Stack>
         )}
 
@@ -960,7 +1268,7 @@ export default function ToolsTab() {
               <Text size="xs" fw={700} tt="uppercase" c="dimmed" mb="sm" style={{ letterSpacing: 0.8 }}>
                 Chọn phương thức phân bổ Email vào Sheets:
               </Text>
-              <SimpleGrid cols={{ base: 1, sm: 3 }} gap="md">
+              <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
                 {/* Mode 1-1 */}
                 <Paper
                   p="md"

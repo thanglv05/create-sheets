@@ -452,20 +452,13 @@ router.post("/insert-email", async (req, res) => {
     const { batchWriteValues } = require("../services/sheets.service");
     const targetFolderId = folderId || cfg.folderId;
 
-    let total = 0;
+    const total = urlList.length;
     const n = Math.max(1, parseInt(setsPerEmail, 10) || 2);
-
-    if (fillMode === "all_same") {
-      total = urlList.length;
-    } else if (fillMode === "custom_n") {
-      total = Math.min(urlList.length, parsedEmails.length * n);
-    } else {
-      // "1-1" default
-      total = Math.min(urlList.length, parsedEmails.length);
-    }
 
     const results = [];
     send({ type: "start", total });
+
+    const emailUsageMap = {};
 
     for (let i = 0; i < total; i++) {
       const url = urlList[i];
@@ -475,9 +468,17 @@ router.post("/insert-email", async (req, res) => {
         mailInfo = parsedEmails[0];
       } else if (fillMode === "custom_n") {
         const mailIndex = Math.floor(i / n);
-        mailInfo = parsedEmails[mailIndex] || parsedEmails[parsedEmails.length - 1];
+        mailInfo = parsedEmails[mailIndex % parsedEmails.length];
       } else {
-        mailInfo = parsedEmails[i];
+        // "1-1" default
+        mailInfo = parsedEmails[i % parsedEmails.length];
+      }
+
+      let currentEntityMode = entityMode;
+      if (fillMode === "custom_n" || fillMode === "all_same") {
+        const count = emailUsageMap[mailInfo.email] || 0;
+        currentEntityMode = count === 0 ? "One" : "Many";
+        emailUsageMap[mailInfo.email] = count + 1;
       }
 
       const itemResult = { url, email: mailInfo.email, status: "pending" };
@@ -487,12 +488,12 @@ router.post("/insert-email", async (req, res) => {
         const spreadsheetId = await resolveSpreadsheetId(url, targetFolderId);
 
         const values = [
-          [mailInfo.email],        // C11: GMAIL
-          [entityMode],            // C12: ENTITY EMAIL (One/Many)
-          [mailInfo.pass],         // C13: PASS
-          [mailInfo.appPassword],  // C14: APP PASSWORD
-          [mailInfo.twoFA],        // C15: 2FA
-          [mailInfo.recoveryEmail] // C16: RECOVERY EMAIL
+          [mailInfo.email],         // C11: GMAIL
+          [currentEntityMode],      // C12: ENTITY EMAIL (One/Many)
+          [mailInfo.pass],          // C13: PASS
+          [mailInfo.appPassword],   // C14: APP PASSWORD
+          [mailInfo.twoFA],         // C15: 2FA
+          [mailInfo.recoveryEmail]  // C16: RECOVERY EMAIL
         ];
 
         await batchWriteValues(spreadsheetId, [
@@ -573,6 +574,147 @@ router.post("/insert-target-url", async (req, res) => {
   } catch (err) {
     send({ type: "error", error: err.message });
     console.error("[InsertTargetUrl]", err);
+  }
+  res.end();
+});
+
+// ===== POST /api/tools/scan-report-drive =====
+router.post("/scan-report-drive", async (req, res) => {
+  try {
+    const { reportFolderInput, targetFolderId } = req.body;
+    const { scanReportFolder } = require("../services/pushReportDrive.service");
+    const result = await scanReportFolder({ reportFolderInput, targetFolderId });
+    res.json({ success: true, ...result });
+  } catch (err) {
+    console.error("[ScanReportDrive] Error:", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ===== POST /api/tools/push-report-drive =====
+// SSE streaming
+router.post("/push-report-drive", async (req, res) => {
+  const { reportFolderInput, targetFolderId, serviceName = "Entity", items: clientItems } = req.body;
+
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders();
+  const send = (data) => res.write(`data: ${JSON.stringify(data)}\n\n`);
+
+  try {
+    const XLSX = require("xlsx");
+    const { google } = require("googleapis");
+    const { getAuthClient } = require("../services/auth.service");
+    const { loadConfig } = require("../config/settings");
+    const { scanReportFolder, fillReportIntoSheet } = require("../services/pushReportDrive.service");
+
+    const cfg = loadConfig();
+    const targetTabPrefix = (cfg.nameMap && cfg.nameMap[serviceName]) || serviceName.toUpperCase() || "ENTITY";
+
+    let itemsToProcess = [];
+    if (Array.isArray(clientItems) && clientItems.length > 0) {
+      itemsToProcess = clientItems.filter(i => i.matchedSheetId);
+    } else {
+      const scanResult = await scanReportFolder({ reportFolderInput, targetFolderId });
+      itemsToProcess = scanResult.items.filter(i => i.status === "matched" && i.matchedSheetId);
+    }
+
+    if (itemsToProcess.length === 0) {
+      send({ type: "error", error: "Không có file report nào được khớp với Google Sheet đích để đẩy dữ liệu." });
+      res.end();
+      return;
+    }
+
+    const auth = await getAuthClient();
+    const drive = google.drive({ version: "v3", auth });
+    const sheets = google.sheets({ version: "v4", auth });
+
+    const total = itemsToProcess.length;
+    const results = [];
+    send({ type: "start", total });
+
+    for (let i = 0; i < total; i++) {
+      const item = itemsToProcess[i];
+      const itemResult = {
+        fileName: item.fileName,
+        sheetName: item.matchedSheetName,
+        sheetUrl: item.matchedSheetUrl,
+        status: "pending"
+      };
+
+      send({
+        type: "progress",
+        current: i + 1,
+        total,
+        url: item.matchedSheetUrl,
+        input: item.fileName,
+        serviceName,
+        status: "processing"
+      });
+
+      try {
+        // 1. Tải file từ Drive
+        const fileRes = await drive.files.get(
+          { fileId: item.fileId, alt: "media" },
+          { responseType: "arraybuffer" }
+        );
+
+        // 2. Parse file Excel
+        const wb = XLSX.read(fileRes.data, { type: "buffer" });
+        const sheetName = wb.SheetNames[0];
+        const sheet = wb.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+        // 3. Điền vào tab tương ứng trong Sheet
+        const fillRes = await fillReportIntoSheet(
+          sheets,
+          item.matchedSheetId,
+          targetTabPrefix,
+          rows,
+          (lvl, msg) => console.log(`[PushReportDrive] [${lvl}] ${msg}`)
+        );
+
+        itemResult.status = "success";
+        itemResult.rows = fillRes.rowCount;
+        itemResult.sheetTitle = fillRes.actualTitle;
+
+        send({
+          type: "progress",
+          current: i + 1,
+          total,
+          url: item.matchedSheetUrl,
+          fileUrl: item.matchedSheetUrl,
+          input: `${item.fileName} (${fillRes.rowCount} dòng)`,
+          serviceName,
+          sheetTitle: fillRes.actualTitle,
+          status: "success"
+        });
+      } catch (err) {
+        itemResult.status = "error";
+        itemResult.error = err.message;
+        send({
+          type: "progress",
+          current: i + 1,
+          total,
+          url: item.matchedSheetUrl,
+          fileUrl: item.matchedSheetUrl,
+          input: item.fileName,
+          serviceName,
+          status: "error",
+          error: err.message
+        });
+        console.error(`[PushReportDrive] Lỗi file ${item.fileName}:`, err.message);
+      }
+
+      results.push(itemResult);
+      await new Promise(r => setTimeout(r, 200));
+    }
+
+    send({ type: "done", results, totalProcessed: results.length });
+  } catch (err) {
+    send({ type: "error", error: err.message });
+    console.error("[PushReportDrive]", err);
   }
   res.end();
 });

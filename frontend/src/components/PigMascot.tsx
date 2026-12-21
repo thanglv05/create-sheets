@@ -2,18 +2,39 @@
 import { useState, useEffect } from 'react';
 import { Box, Text } from '@mantine/core';
 
+const MASCOTS = [
+  {
+    name: 'Việt Phi',
+    themeColor: '#d6336c',
+    bubbleBorder: '#ffdeeb',
+    shadowColor: 'rgba(255, 105, 180, 0.35)',
+  },
+  {
+    name: 'Tuất Dương Phi',
+    themeColor: '#d97706',
+    bubbleBorder: '#fef3c7',
+    shadowColor: 'rgba(245, 158, 11, 0.35)',
+  },
+  {
+    name: 'Huy Đầu Trâu',
+    themeColor: '#dc2626',
+    bubbleBorder: '#fecaca',
+    shadowColor: 'rgba(220, 38, 38, 0.35)',
+  },
+];
+
 export default function PigMascot() {
-  const [mascotIndex, setMascotIndex] = useState(0); // 0 = Lợn (Việt Phi), 1 = Cún (Tuất Dương Phi)
+  const [mascotIndex, setMascotIndex] = useState(0); // 0 = Việt Phi, 1 = Tuất Dương Phi, 2 = Huy Đầu Trâu
   const [showBubble, setShowBubble] = useState(true);
 
   useEffect(() => {
     const interval = setInterval(() => {
       setShowBubble(false);
       setTimeout(() => {
-        setMascotIndex((prev) => (prev === 0 ? 1 : 0));
+        setMascotIndex((prev) => (prev + 1) % MASCOTS.length);
         setShowBubble(true);
       }, 400);
-    }, 4500); // Swaps mode every 4.5 seconds
+    }, 4500);
 
     return () => clearInterval(interval);
   }, []);
@@ -21,16 +42,12 @@ export default function PigMascot() {
   const handleClick = () => {
     setShowBubble(false);
     setTimeout(() => {
-      setMascotIndex((prev) => (prev === 0 ? 1 : 0));
+      setMascotIndex((prev) => (prev + 1) % MASCOTS.length);
       setShowBubble(true);
     }, 200);
   };
 
-  const isPig = mascotIndex === 0;
-  const mascotName = isPig ? 'Việt Phi' : 'Tuất Dương Phi';
-  const themeColor = isPig ? '#d6336c' : '#d97706';
-  const bubbleBorder = isPig ? '#ffdeeb' : '#fef3c7';
-  const shadowColor = isPig ? 'rgba(255, 105, 180, 0.35)' : 'rgba(245, 158, 11, 0.35)';
+  const current = MASCOTS[mascotIndex];
 
   return (
     <Box
@@ -38,13 +55,14 @@ export default function PigMascot() {
         position: 'fixed',
         bottom: 24,
         right: 24,
-        zIndex: 9999,
+        zIndex: 900,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         cursor: 'pointer',
         userSelect: 'none',
       }}
+      title="Nhấn để đổi mascot"
       onClick={handleClick}
     >
       {/* Đám mây thoại */}
@@ -53,21 +71,21 @@ export default function PigMascot() {
           position: 'relative',
           marginBottom: 10,
           backgroundColor: '#ffffff',
-          color: themeColor,
+          color: current.themeColor,
           padding: '8px 18px',
           borderRadius: '20px',
-          boxShadow: `0 8px 24px ${shadowColor}`,
-          border: `2px solid ${bubbleBorder}`,
+          boxShadow: `0 8px 24px ${current.shadowColor}`,
+          border: `2px solid ${current.bubbleBorder}`,
           transform: showBubble ? 'scale(1) translateY(0)' : 'scale(0) translateY(15px)',
           opacity: showBubble ? 1 : 0,
           transition: 'all 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55)',
           pointerEvents: 'none',
         }}
       >
-        <Text fw={800} size="sm" style={{ letterSpacing: '0.5px', color: themeColor, whiteSpace: 'nowrap' }}>
-          ☁️ {mascotName} ✨
+        <Text fw={800} size="sm" style={{ letterSpacing: '0.5px', color: current.themeColor, whiteSpace: 'nowrap' }}>
+          ☁️ {current.name} ✨
         </Text>
-        
+
         {/* Chân đám mây (Cloud tail) */}
         <div
           style={{
@@ -80,7 +98,7 @@ export default function PigMascot() {
             borderLeft: '7px solid transparent',
             borderRight: '7px solid transparent',
             borderTop: '8px solid #ffffff',
-            filter: `drop-shadow(0 2px 2px ${shadowColor})`,
+            filter: `drop-shadow(0 2px 2px ${current.shadowColor})`,
           }}
         />
       </Box>
@@ -90,7 +108,7 @@ export default function PigMascot() {
         style={{
           width: 76,
           height: 76,
-          filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.15))',
+          filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.18))',
           animation: 'mascotBounce 3s ease-in-out infinite',
           transition: 'transform 0.3s ease',
           display: 'flex',
@@ -121,7 +139,7 @@ export default function PigMascot() {
           }
         `}</style>
 
-        {isPig ? (
+        {mascotIndex === 0 && (
           /* CON LỢN (Việt Phi) */
           <svg viewBox="0 0 100 100" width="100%" height="100%">
             <path className="ear-left" d="M 22 35 C 10 15, 25 5, 40 22 Z" fill="#ff9ebb" stroke="#f7789e" strokeWidth="2.5" />
@@ -138,7 +156,9 @@ export default function PigMascot() {
             <ellipse cx="56" cy="58" rx="3" ry="4.5" fill="#ab294b" />
             <path d="M 45 72 Q 50 76 55 72" fill="none" stroke="#ab294b" strokeWidth="2.5" strokeLinecap="round" />
           </svg>
-        ) : (
+        )}
+
+        {mascotIndex === 1 && (
           /* CON CÚN BOSS (Tuất Dương Phi) */
           <img
             src="/tuat_duong_phi.png"
@@ -151,9 +171,24 @@ export default function PigMascot() {
             }}
           />
         )}
+
+        {mascotIndex === 2 && (
+          /* CẬU BÉ GIẢI RUBIK (Huy Đầu Trâu) */
+          <img
+            src="/huy_dau_trau.jpg"
+            alt="Huy Đầu Trâu"
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              borderRadius: '18px',
+              backgroundColor: '#ffffff',
+              border: '2px solid #fecaca',
+              boxShadow: '0 6px 14px rgba(220, 38, 38, 0.25)',
+            }}
+          />
+        )}
       </Box>
     </Box>
   );
 }
-
-

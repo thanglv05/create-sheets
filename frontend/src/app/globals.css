@@ -38,45 +38,53 @@ html[data-mantine-color-scheme="light"] ::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 0, 0, 0.22);
 }
 
-/* ── Luxury Theme System Variables ─────────────────────────────────────── */
+/* ── Christmas Luxury Theme System Variables ───────────────────────────── */
 html[data-mantine-color-scheme="dark"] {
-  --body-bg: #090a0f;
-  --surface-bg: #0f1118;
-  --surface-card: #131622;
-  --surface-hover: #191d2c;
-  --surface-active: #202538;
-  --border-subtle: rgba(255, 255, 255, 0.07);
-  --border-accent: rgba(255, 255, 255, 0.14);
-  --glow-indigo: rgba(99, 102, 241, 0.18);
-  --glow-teal: rgba(20, 184, 166, 0.18);
-  --glow-rose: rgba(244, 63, 94, 0.18);
-  --glow-amber: rgba(245, 158, 11, 0.18);
-  --glow-cyan: rgba(6, 182, 212, 0.18);
-  --glow-emerald: rgba(16, 185, 129, 0.18);
-  --glow-fuchsia: rgba(217, 70, 239, 0.18);
-  --glow-violet: rgba(139, 92, 246, 0.18);
-  --input-bg: #0a0b12;
-  --header-bg: rgba(15, 17, 24, 0.85);
+  --body-bg: #08110e;
+  --surface-bg: #0d1915;
+  --surface-card: #12211c;
+  --surface-hover: #172b24;
+  --surface-active: #1d352d;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-accent: rgba(250, 204, 21, 0.28);
+  --glow-indigo: rgba(239, 68, 68, 0.18);
+  --glow-teal: rgba(16, 185, 129, 0.2);
+  --glow-rose: rgba(220, 38, 38, 0.22);
+  --glow-amber: rgba(245, 158, 11, 0.2);
+  --glow-cyan: rgba(56, 189, 248, 0.16);
+  --glow-emerald: rgba(16, 185, 129, 0.2);
+  --glow-fuchsia: rgba(244, 63, 94, 0.18);
+  --glow-violet: rgba(234, 179, 8, 0.16);
+  --input-bg: #09130f;
+  --header-bg: rgba(13, 25, 21, 0.86);
 }
 
 html[data-mantine-color-scheme="light"] {
-  --body-bg: #f6f8fc;
+  --body-bg: #f6faf8;
   --surface-bg: #ffffff;
   --surface-card: #ffffff;
-  --surface-hover: #f1f4fa;
-  --surface-active: #e8edf7;
-  --border-subtle: rgba(0, 0, 0, 0.08);
-  --border-accent: rgba(0, 0, 0, 0.14);
-  --glow-indigo: rgba(99, 102, 241, 0.1);
-  --glow-teal: rgba(20, 184, 166, 0.1);
-  --glow-rose: rgba(244, 63, 94, 0.1);
-  --glow-amber: rgba(245, 158, 11, 0.1);
-  --glow-cyan: rgba(6, 182, 212, 0.1);
-  --glow-emerald: rgba(16, 185, 129, 0.1);
-  --glow-fuchsia: rgba(217, 70, 239, 0.1);
-  --glow-violet: rgba(139, 92, 246, 0.1);
+  --surface-hover: #eef5f2;
+  --surface-active: #e2eee8;
+  --border-subtle: rgba(15, 45, 35, 0.09);
+  --border-accent: rgba(220, 38, 38, 0.22);
+  --glow-indigo: rgba(220, 38, 38, 0.09);
+  --glow-teal: rgba(16, 185, 129, 0.11);
+  --glow-rose: rgba(220, 38, 38, 0.1);
+  --glow-amber: rgba(245, 158, 11, 0.11);
+  --glow-cyan: rgba(14, 165, 233, 0.09);
+  --glow-emerald: rgba(16, 185, 129, 0.11);
+  --glow-fuchsia: rgba(225, 29, 72, 0.09);
+  --glow-violet: rgba(217, 119, 6, 0.09);
   --input-bg: #ffffff;
-  --header-bg: rgba(255, 255, 255, 0.88);
+  --header-bg: rgba(255, 255, 255, 0.9);
+}
+
+body {
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(220, 38, 38, 0.08) 0%, transparent 38%),
+    radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.09) 0%, transparent 40%),
+    radial-gradient(circle at 50% 95%, rgba(245, 158, 11, 0.05) 0%, transparent 45%);
+  background-attachment: fixed;
 }
 
 /* ── Raycast / Linear Glass Card Styling ───────────────────────────────── */
@@ -236,5 +244,73 @@ html[data-mantine-color-scheme="light"] .interactive-card:hover {
   letter-spacing: 0.07em !important;
   color: var(--mantine-color-dimmed) !important;
   margin-bottom: 8px !important;
+}
+
+/* ── Christmas Festive Effects ─────────────────────────────────────────── */
+@keyframes snowfall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate3d(var(--snow-drift, 30px), 110vh, 0) rotate(360deg);
+  }
+}
+
+.christmas-snowflake {
+  position: absolute;
+  top: -24px;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
+  user-select: none;
+  animation-name: snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+html[data-mantine-color-scheme="light"] .christmas-snowflake {
+  color: rgba(148, 197, 235, 0.85);
+  text-shadow: 0 0 4px rgba(186, 230, 253, 0.7);
+}
+
+@keyframes bulbTwinkle {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+.christmas-bulb {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-top: 2px;
+  animation: bulbTwinkle 2.2s ease-in-out infinite;
+}
+
+.christmas-gradient-text {
+  background: linear-gradient(90deg, #f87171 0%, #facc15 50%, #34d399 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.christmas-footer-badge {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.14) 0%, rgba(16, 185, 129, 0.14) 100%);
+  border: 1px solid rgba(250, 204, 21, 0.25);
+  border-radius: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-snowflake,
+  .christmas-bulb {
+    animation: none !important;
+  }
+  .christmas-snow-layer {
+    display: none !important;
+  }
 }
 

@@ -3,6 +3,12 @@
  * Sử dụng official mongodb driver bất đồng bộ
  */
 
+const dns = require("dns");
+try {
+  dns.setServers(["8.8.8.8", "8.8.4.4"]);
+} catch (e) {
+  // fallback
+}
 const { MongoClient } = require("mongodb");
 
 let client = null;

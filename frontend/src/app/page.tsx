@@ -13,7 +13,8 @@ import {
   IconPlayerPlay,
   IconTable,
   IconBell,
-  IconTrash
+  IconTrash,
+  IconSnowflake
 } from '@tabler/icons-react';
 import { useState, useEffect, Suspense } from 'react';
 import { useAppStore } from '@/store/useAppStore';
@@ -29,11 +30,14 @@ import LogsTab from '@/components/LogsTab';
 import SheetOverviewTab from '@/components/SheetOverviewTab';
 import Splash from '@/components/Splash';
 import Logo from '@/components/Logo';
+import PigMascot from '@/components/PigMascot';
+import { ChristmasSnow, ChristmasLights } from '@/components/ChristmasDecor';
 
 import { notifications } from '@mantine/notifications';
 
 function AppContent() {
   const [opened, { toggle }] = useDisclosure();
+  const [snowEnabled, setSnowEnabled] = useState(true);
   const searchParams = useSearchParams();
   const { colorScheme, toggleColorScheme } = useMantineColorScheme();
   const dark = colorScheme === 'dark';
@@ -264,6 +268,8 @@ function AppContent() {
   return (
     <>
       <Splash />
+      <ChristmasSnow showSnow={snowEnabled} />
+      <PigMascot />
       <AppShell
         header={{ height: 60 }}
         navbar={{
@@ -276,19 +282,24 @@ function AppContent() {
         transitionTimingFunction="ease"
       >
         <AppShell.Header style={{ 
-          backgroundColor: dark ? 'rgba(26, 27, 30, 0.8)' : 'rgba(255, 255, 255, 0.8)', 
-          backdropFilter: 'blur(10px)', 
-          borderBottom: dark ? '1px solid rgba(255,255,255,0.05)' : '1px solid rgba(0,0,0,0.08)' 
+          backgroundColor: dark ? 'rgba(13, 25, 21, 0.88)' : 'rgba(255, 255, 255, 0.9)', 
+          backdropFilter: 'blur(12px)', 
+          borderBottom: dark ? '1px solid rgba(250, 204, 21, 0.16)' : '1px solid rgba(220, 38, 38, 0.14)',
+          position: 'fixed',
+          overflow: 'visible',
         }}>
           <Group h="100%" px="md" justify="space-between">
             <Group>
               <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" />
               <UnstyledButton onClick={() => setActiveTab('dashboard')} style={{ display: 'flex', alignItems: 'center' }}>
                 <Group gap="xs" style={{ cursor: 'pointer' }}>
-                  <Logo size={28} />
-                  <Text size="xl" fw={800} variant="gradient" gradient={dark ? { from: 'indigo', to: 'cyan', deg: 90 } : { from: 'blue', to: 'indigo', deg: 90 }} style={{ letterSpacing: '-0.5px' }}>
+                  <Logo size={32} />
+                  <Text size="xl" fw={800} className="christmas-gradient-text" style={{ letterSpacing: '-0.5px' }}>
                     Auto Sheet
                   </Text>
+                  <Badge size="xs" variant="light" color="red" radius="xl" style={{ border: '1px solid rgba(250, 204, 21, 0.35)' }}>
+                    🎄 Noel
+                  </Badge>
                 </Group>
               </UnstyledButton>
             </Group>
@@ -298,6 +309,17 @@ function AppContent() {
                 <Indicator color={authStatus.authed ? 'teal' : 'red'} size={10} processing={authStatus.authed} withBorder />
                 <Text size="sm" c="dimmed" fw={500}>{authStatus.message}</Text>
               </Group>
+
+              <ActionIcon
+                onClick={() => setSnowEnabled((prev) => !prev)}
+                variant={snowEnabled ? 'light' : 'default'}
+                color="cyan"
+                size="lg"
+                title={snowEnabled ? 'Tắt tuyết rơi' : 'Bật tuyết rơi'}
+                aria-label="Toggle snowfall"
+              >
+                <IconSnowflake size={18} />
+              </ActionIcon>
               
               <ActionIcon onClick={() => toggleColorScheme()} variant="default" size="lg" aria-label="Toggle color scheme">
                 {dark ? <IconSun size={18} /> : <IconMoon size={18} />}
@@ -365,7 +387,7 @@ function AppContent() {
                 leftSection={<IconPlayerPlay size={16} />} 
                 onClick={handleStartQueue} 
                 variant="gradient" 
-                gradient={{ from: 'indigo', to: 'cyan' }} 
+                gradient={{ from: 'red', to: 'orange', deg: 120 }} 
                 radius="md" 
                 fw={600}
               >
@@ -373,22 +395,37 @@ function AppContent() {
               </Button>
             </Group>
           </Group>
+          <ChristmasLights />
         </AppShell.Header>
 
         <AppShell.Navbar p="sm" style={{ 
-          borderRight: dark ? '1px solid rgba(255,255,255,0.05)' : '1px solid rgba(0,0,0,0.08)', 
-          backgroundColor: dark ? '#141517' : '#ffffff' 
+          borderRight: dark ? '1px solid rgba(250, 204, 21, 0.12)' : '1px solid rgba(15, 45, 35, 0.08)', 
+          backgroundColor: dark ? '#0d1915' : '#ffffff',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
         }}>
-          <NavLink label="Dashboard" leftSection={<IconLayoutDashboard size="1.1rem" stroke={1.5} />} active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'dashboard' ? 'light' : 'subtle'} color="indigo" />
-          <NavLink label="Danh sách Jobs" leftSection={<IconListCheck size="1.1rem" stroke={1.5} />} rightSection={pendingJobs > 0 && <Badge size="xs" color="indigo" variant="filled">{pendingJobs}</Badge>} active={activeTab === 'jobs'} onClick={() => setActiveTab('jobs')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'jobs' ? 'light' : 'subtle'} color="indigo" />
-          <NavLink label="Tổng quan Sheet" leftSection={<IconTable size="1.1rem" stroke={1.5} />} active={activeTab === 'sheet-overview'} onClick={() => setActiveTab('sheet-overview')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'sheet-overview' ? 'light' : 'subtle'} color="indigo" />
-          <NavLink label="Công cụ" leftSection={<IconTool size="1.1rem" stroke={1.5} />} active={activeTab === 'tools'} onClick={() => setActiveTab('tools')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'tools' ? 'light' : 'subtle'} color="indigo" />
-          <NavLink label="Khách chốt" leftSection={<IconUserCheck size="1.1rem" stroke={1.5} />} active={activeTab === 'confirmed'} onClick={() => setActiveTab('confirmed')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'confirmed' ? 'light' : 'subtle'} color="indigo" />
-          
-          <NavLink label="Terminal Logs" leftSection={<IconTerminal size="1.1rem" stroke={1.5} />} active={activeTab === 'logs'} onClick={() => setActiveTab('logs')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'logs' ? 'light' : 'subtle'} color="indigo" />
-          
-          <Text c="dimmed" size="xs" fw={700} mt="xl" mb="sm" ml="xs" tt="uppercase" lts={1}>Hệ thống</Text>
-          <NavLink label="Cấu hình" leftSection={<IconSettings size="1.1rem" stroke={1.5} />} active={activeTab === 'config'} onClick={() => setActiveTab('config')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'config' ? 'light' : 'subtle'} color="indigo" />
+          <div>
+            <NavLink label="Dashboard" leftSection={<IconLayoutDashboard size="1.1rem" stroke={1.5} />} active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'dashboard' ? 'light' : 'subtle'} color="red" />
+            <NavLink label="Danh sách Jobs" leftSection={<IconListCheck size="1.1rem" stroke={1.5} />} rightSection={pendingJobs > 0 && <Badge size="xs" color="red" variant="filled">{pendingJobs}</Badge>} active={activeTab === 'jobs'} onClick={() => setActiveTab('jobs')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'jobs' ? 'light' : 'subtle'} color="red" />
+            <NavLink label="Tổng quan Sheet" leftSection={<IconTable size="1.1rem" stroke={1.5} />} active={activeTab === 'sheet-overview'} onClick={() => setActiveTab('sheet-overview')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'sheet-overview' ? 'light' : 'subtle'} color="red" />
+            <NavLink label="Công cụ" leftSection={<IconTool size="1.1rem" stroke={1.5} />} active={activeTab === 'tools'} onClick={() => setActiveTab('tools')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'tools' ? 'light' : 'subtle'} color="red" />
+            <NavLink label="Khách chốt" leftSection={<IconUserCheck size="1.1rem" stroke={1.5} />} active={activeTab === 'confirmed'} onClick={() => setActiveTab('confirmed')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'confirmed' ? 'light' : 'subtle'} color="red" />
+            
+            <NavLink label="Terminal Logs" leftSection={<IconTerminal size="1.1rem" stroke={1.5} />} active={activeTab === 'logs'} onClick={() => setActiveTab('logs')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'logs' ? 'light' : 'subtle'} color="red" />
+            
+            <Text c="dimmed" size="xs" fw={700} mt="xl" mb="sm" ml="xs" tt="uppercase" lts={1}>Hệ thống</Text>
+            <NavLink label="Cấu hình" leftSection={<IconSettings size="1.1rem" stroke={1.5} />} active={activeTab === 'config'} onClick={() => setActiveTab('config')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'config' ? 'light' : 'subtle'} color="red" />
+          </div>
+
+          <div className="christmas-footer-badge" style={{ padding: '10px 12px', textAlign: 'center' }}>
+            <Text size="xs" fw={700} className="christmas-gradient-text">
+              🎄 Merry Christmas 2026
+            </Text>
+            <Text size="11px" c="dimmed" mt={2}>
+              Chúc bạn mùa Giáng Sinh an lành!
+            </Text>
+          </div>
         </AppShell.Navbar>
 
         <AppShell.Main>

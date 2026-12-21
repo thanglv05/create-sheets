@@ -10,7 +10,6 @@ import { useDisclosure } from '@mantine/hooks';
 import axios from 'axios';
 import { notifications } from '@mantine/notifications';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import SheetSelector from './SheetSelector';
 
 export default function DashboardTab() {
@@ -44,7 +43,7 @@ export default function DashboardTab() {
         message: 'Đã thêm Job mới vào hàng đợi hệ thống!',
         color: 'teal',
       });
-      router.push('/?tab=jobs');
+      setActiveTab('jobs');
     } catch (err) {
       console.error(err);
       notifications.show({

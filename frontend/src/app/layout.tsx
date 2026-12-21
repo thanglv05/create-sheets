@@ -13,13 +13,13 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'Auto Sheet Automation',
-  description: 'Auto Sheet Google Sheets Automation System',
+  title: 'Auto Sheet Automation 🎄',
+  description: 'Auto Sheet Google Sheets Automation System — Christmas Edition',
 };
 
 const theme = createTheme({
   fontFamily: `${inter.style.fontFamily}, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`,
-  primaryColor: 'indigo',
+  primaryColor: 'red',
   defaultRadius: 'md',
   headings: {
     fontFamily: `${inter.style.fontFamily}, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`,

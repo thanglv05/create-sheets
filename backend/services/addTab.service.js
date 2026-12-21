@@ -1,4 +1,4 @@
-const { getSpreadsheet, batchUpdateSheets } = require("./sheets.service");
+nconst { getSpreadsheet, batchUpdateSheets } = require("./sheets.service");
 const { resolveSpreadsheetId } = require("../core/processor");
 const { google } = require("googleapis");
 const { getAuthClient } = require("./auth.service");
@@ -19,7 +19,7 @@ async function getSheetsClient() {
  * @param {Object} params.nameMap - Bản đồ ánh xạ dịch vụ sang tên tab
  * @param {Function} [params.log] - log(level, msg)
  */
-async function addSingleTab({ urlOrId, serviceName, count, templateId, folderId, nameMap, log = () => {} }) {
+async function addSingleTab({ urlOrId, serviceName, count, templateId, folderId, nameMap, log = () => { } }) {
   log("info", `🔍 Đang tìm file spreadsheet từ input: "${urlOrId}"`);
   const targetSpreadsheetId = await resolveSpreadsheetId(urlOrId, folderId);
   log("info", `  -> Khớp Spreadsheet ID: ${targetSpreadsheetId}`);
@@ -42,12 +42,12 @@ async function addSingleTab({ urlOrId, serviceName, count, templateId, folderId,
   // 2. Đọc danh sách tab hiện tại của file đích xem đã có chưa
   const destMeta = await getSpreadsheet(targetSpreadsheetId);
   const destSheetTitles = destMeta.sheets.map(s => s.properties.title);
-  
+
   if (destSheetTitles.includes(targetTabTitle)) {
     log("warn", `⚠️ Tab "${targetTabTitle}" đã tồn tại trong file đích.`);
-    return { 
-      success: true, 
-      alreadyExists: true, 
+    return {
+      success: true,
+      alreadyExists: true,
       sheetId: destMeta.sheets.find(s => s.properties.title === targetTabTitle).properties.sheetId,
       sheetTitle: targetTabTitle,
       fileId: targetSpreadsheetId,
@@ -58,7 +58,7 @@ async function addSingleTab({ urlOrId, serviceName, count, templateId, folderId,
   // 3. Đọc template để tìm sheetId của tab nguồn
   log("info", `📊 Đang đọc thông tin template: ${templateId}`);
   const tempMeta = await getSpreadsheet(templateId);
-  const sourceSheetObj = tempMeta.sheets.find(s => 
+  const sourceSheetObj = tempMeta.sheets.find(s =>
     s.properties.title.trim().toUpperCase() === mappedName.trim().toUpperCase()
   );
 
