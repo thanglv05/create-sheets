@@ -34,7 +34,7 @@ export default function DriveFileSelector({ label = 'Chọn File Spreadsheet', r
 
   const options = [
     ...driveFiles.map(f => ({ value: f.id, label: f.name })),
-    { value: '__custom__', label: '➕ Nhập ID thủ công...' }
+    { value: '__custom__', label: 'Nhập ID thủ công…' }
   ];
 
   return (
@@ -45,7 +45,7 @@ export default function DriveFileSelector({ label = 'Chọn File Spreadsheet', r
           required={required} 
           value={value} 
           onChange={(e) => onChange(e.currentTarget.value)} 
-          placeholder="Nhập Spreadsheet ID..."
+          placeholder="Spreadsheet ID"
           description={description}
           rightSection={
             <Tooltip label="Huỷ nhập tuỳ chỉnh">
@@ -64,10 +64,10 @@ export default function DriveFileSelector({ label = 'Chọn File Spreadsheet', r
           onChange={handleSelect}
           searchable
           description={description}
-          placeholder="-- Tự động tìm theo URL --"
+          placeholder="Tự tìm theo URL"
           rightSection={
             <Tooltip label="Tải lại danh sách">
-              <ActionIcon variant="subtle" color="indigo" onClick={(e) => { e.stopPropagation(); fetchSelectors(); }}>
+              <ActionIcon variant="subtle" color="pine" onClick={(e) => { e.stopPropagation(); fetchSelectors(); }}>
                 <IconRefresh size={16} />
               </ActionIcon>
             </Tooltip>

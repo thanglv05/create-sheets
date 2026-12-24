@@ -4,158 +4,121 @@ html {
   overflow-y: scroll;
 }
 
-/* ── Typography & Base ─────────────────────────────────────────────────── */
+/* ── Surface tokens ────────────────────────────────────────────────────────
+   Một bộ màu trung tính + một màu nhấn (pine). Không glow, không gradient. */
+html[data-mantine-color-scheme="light"] {
+  --body-bg: #f5f5f2;
+  --surface-bg: #ffffff;
+  --surface-card: #ffffff;
+  --surface-hover: #f0f0ec;
+  --surface-active: #e8ebe6;
+  --surface-sunken: #fafaf8;
+  --border-subtle: #e3e3de;
+  --border-strong: #cfcfc8;
+  --input-bg: #ffffff;
+  --header-bg: #ffffff;
+  --text-muted: #6b6f69;
+}
+
+html[data-mantine-color-scheme="dark"] {
+  --body-bg: #121413;
+  --surface-bg: #181b1a;
+  --surface-card: #1b1e1d;
+  --surface-hover: #222625;
+  --surface-active: #272c2a;
+  --surface-sunken: #151817;
+  --border-subtle: #2a2e2c;
+  --border-strong: #3a3f3c;
+  --input-bg: #151817;
+  --header-bg: #181b1a;
+  --text-muted: #9a9f9b;
+}
+
 body {
   margin: 0;
   padding: 0;
   background-color: var(--body-bg);
   color: var(--mantine-color-text);
-  transition: background-color 0.25s ease, color 0.25s ease;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ── Scrollbars ────────────────────────────────────────────────────────── */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-html[data-mantine-color-scheme="dark"] ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
-}
-html[data-mantine-color-scheme="dark"] ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
-}
-html[data-mantine-color-scheme="light"] ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.12);
-  border-radius: 999px;
-}
-html[data-mantine-color-scheme="light"] ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.22);
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 4px;
 }
 
-/* ── Christmas Luxury Theme System Variables ───────────────────────────── */
-html[data-mantine-color-scheme="dark"] {
-  --body-bg: #08110e;
-  --surface-bg: #0d1915;
-  --surface-card: #12211c;
-  --surface-hover: #172b24;
-  --surface-active: #1d352d;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-accent: rgba(250, 204, 21, 0.28);
-  --glow-indigo: rgba(239, 68, 68, 0.18);
-  --glow-teal: rgba(16, 185, 129, 0.2);
-  --glow-rose: rgba(220, 38, 38, 0.22);
-  --glow-amber: rgba(245, 158, 11, 0.2);
-  --glow-cyan: rgba(56, 189, 248, 0.16);
-  --glow-emerald: rgba(16, 185, 129, 0.2);
-  --glow-fuchsia: rgba(244, 63, 94, 0.18);
-  --glow-violet: rgba(234, 179, 8, 0.16);
-  --input-bg: #09130f;
-  --header-bg: rgba(13, 25, 21, 0.86);
-}
-
-html[data-mantine-color-scheme="light"] {
-  --body-bg: #f6faf8;
-  --surface-bg: #ffffff;
-  --surface-card: #ffffff;
-  --surface-hover: #eef5f2;
-  --surface-active: #e2eee8;
-  --border-subtle: rgba(15, 45, 35, 0.09);
-  --border-accent: rgba(220, 38, 38, 0.22);
-  --glow-indigo: rgba(220, 38, 38, 0.09);
-  --glow-teal: rgba(16, 185, 129, 0.11);
-  --glow-rose: rgba(220, 38, 38, 0.1);
-  --glow-amber: rgba(245, 158, 11, 0.11);
-  --glow-cyan: rgba(14, 165, 233, 0.09);
-  --glow-emerald: rgba(16, 185, 129, 0.11);
-  --glow-fuchsia: rgba(225, 29, 72, 0.09);
-  --glow-violet: rgba(217, 119, 6, 0.09);
-  --input-bg: #ffffff;
-  --header-bg: rgba(255, 255, 255, 0.9);
-}
-
-body {
-  background-image:
-    radial-gradient(circle at 12% 8%, rgba(220, 38, 38, 0.08) 0%, transparent 38%),
-    radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.09) 0%, transparent 40%),
-    radial-gradient(circle at 50% 95%, rgba(245, 158, 11, 0.05) 0%, transparent 45%);
-  background-attachment: fixed;
-}
-
-/* ── Raycast / Linear Glass Card Styling ───────────────────────────────── */
-.glass-panel {
+/* ── Panels ────────────────────────────────────────────────────────────────
+   Thẻ phẳng: nền trắng/xám, viền 1px, không đổ bóng. */
+.panel {
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
-  border-radius: 16px;
-  position: relative;
-  overflow: hidden;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  border-radius: 8px;
 }
 
-html[data-mantine-color-scheme="dark"] .glass-panel {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 30px rgba(0, 0, 0, 0.3);
+.panel-clickable {
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
 }
-html[data-mantine-color-scheme="light"] .glass-panel {
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
-}
-
-.glass-panel:hover {
-  border-color: var(--border-accent);
+.panel-clickable:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
 }
 
-/* ── Interactive Card Hover Elevation ─────────────────────────────────── */
-.interactive-card {
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
-}
-.interactive-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--border-accent);
-}
-html[data-mantine-color-scheme="dark"] .interactive-card:hover {
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-html[data-mantine-color-scheme="light"] .interactive-card:hover {
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
+/* ── Page header ───────────────────────────────────────────────────────── */
+.page-header {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-/* ── Ambient Glow Backdrops ────────────────────────────────────────────── */
-.ambient-glow-rose {
-  background: radial-gradient(circle at 10% 0%, var(--glow-rose) 0%, transparent 60%);
-}
-.ambient-glow-cyan {
-  background: radial-gradient(circle at 10% 0%, var(--glow-cyan) 0%, transparent 60%);
-}
-.ambient-glow-emerald {
-  background: radial-gradient(circle at 10% 0%, var(--glow-emerald) 0%, transparent 60%);
-}
-.ambient-glow-amber {
-  background: radial-gradient(circle at 10% 0%, var(--glow-amber) 0%, transparent 60%);
-}
-.ambient-glow-violet {
-  background: radial-gradient(circle at 10% 0%, var(--glow-violet) 0%, transparent 60%);
-}
-.ambient-glow-indigo {
-  background: radial-gradient(circle at 10% 0%, var(--glow-indigo) 0%, transparent 60%);
-}
-.ambient-glow-teal {
-  background: radial-gradient(circle at 10% 0%, var(--glow-teal) 0%, transparent 60%);
-}
-.ambient-glow-fuchsia {
-  background: radial-gradient(circle at 10% 0%, var(--glow-fuchsia) 0%, transparent 60%);
+/* ── Monospace input area ──────────────────────────────────────────────── */
+.code-editor-area {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace !important;
+  font-size: 13px !important;
+  line-height: 1.6 !important;
+  background-color: var(--input-bg) !important;
 }
 
-/* ── Pulse & Spin Keyframes ────────────────────────────────────────────── */
-@keyframes pulseGlow {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.15); opacity: 0.5; }
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+/* ── Tables ────────────────────────────────────────────────────────────── */
+.mantine-Table-th {
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: var(--text-muted) !important;
+  background: var(--surface-sunken);
+}
+
+.mantine-Table-td {
+  font-size: 13.5px !important;
+  line-height: 1.5 !important;
+}
+
+/* ── Section label ─────────────────────────────────────────────────────── */
+.section-label {
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: var(--text-muted) !important;
+  margin-bottom: 8px !important;
+}
+
+/* ── Status dot & spinner ──────────────────────────────────────────────── */
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
 }
 .live-dot {
-  animation: pulseGlow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  animation: pulseDot 1.6s ease-in-out infinite;
 }
 
 @keyframes spinSlow {
@@ -166,87 +129,7 @@ html[data-mantine-color-scheme="light"] .interactive-card:hover {
   animation: spinSlow 1s linear infinite;
 }
 
-/* ── Code / Monospace Input Area Enhancements ──────────────────────────── */
-.code-editor-area {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
-  font-size: 13px !important;
-  line-height: 1.6 !important;
-  letter-spacing: -0.2px !important;
-  border-radius: 12px !important;
-  background-color: var(--input-bg) !important;
-  border: 1px solid var(--border-subtle) !important;
-  transition: all 0.2s ease !important;
-}
-.code-editor-area:focus {
-  border-color: rgba(99, 102, 241, 0.6) !important;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15) !important;
-}
-
-/* ── Gradient Text ─────────────────────────────────────────────────────── */
-.gradient-text-indigo {
-  background: linear-gradient(135deg, #818cf8 0%, #38bdf8 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-.gradient-text-rose {
-  background: linear-gradient(135deg, #fb7185 0%, #f43f5e 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-.gradient-text-emerald {
-  background: linear-gradient(135deg, #34d399 0%, #059669 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-.gradient-text-amber {
-  background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-.gradient-text-teal {
-  background: linear-gradient(135deg, #2dd4bf 0%, #0d9488 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-.gradient-text-violet {
-  background: linear-gradient(135deg, #c084fc 0%, #7c3aed 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-.gradient-text-fuchsia {
-  background: linear-gradient(135deg, #f472b6 0%, #c026d3 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-/* ── Table Typography Standard ─────────────────────────────────────────── */
-.mantine-Table-th {
-  font-size: 12px !important;
-  font-weight: 700 !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.05em !important;
-  color: var(--mantine-color-dimmed) !important;
-  padding-top: 12px !important;
-  padding-bottom: 12px !important;
-}
-
-.mantine-Table-td {
-  font-size: 13.5px !important;
-  line-height: 1.5 !important;
-  padding-top: 11px !important;
-  padding-bottom: 11px !important;
-}
-
-/* ── Section Label Standard ────────────────────────────────────────────── */
-.section-label {
-  font-size: 11.5px !important;
-  font-weight: 700 !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.07em !important;
-  color: var(--mantine-color-dimmed) !important;
-  margin-bottom: 8px !important;
-}
-
-/* ── Christmas Festive Effects ─────────────────────────────────────────── */
+/* ── Christmas decor (giữ nguyên, chỉ tiết chế) ────────────────────────── */
 @keyframes snowfall {
   0% {
     transform: translate3d(0, -10vh, 0) rotate(0deg);
@@ -259,8 +142,7 @@ html[data-mantine-color-scheme="light"] .interactive-card:hover {
 .christmas-snowflake {
   position: absolute;
   top: -24px;
-  color: rgba(255, 255, 255, 0.9);
-  text-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.85);
   user-select: none;
   animation-name: snowfall;
   animation-timing-function: linear;
@@ -269,48 +151,29 @@ html[data-mantine-color-scheme="light"] .interactive-card:hover {
 }
 
 html[data-mantine-color-scheme="light"] .christmas-snowflake {
-  color: rgba(148, 197, 235, 0.85);
-  text-shadow: 0 0 4px rgba(186, 230, 253, 0.7);
+  color: rgba(140, 170, 195, 0.7);
 }
 
 @keyframes bulbTwinkle {
-  0%, 100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.45;
-    transform: scale(0.85);
-  }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
 }
 
 .christmas-bulb {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   margin-top: 2px;
-  animation: bulbTwinkle 2.2s ease-in-out infinite;
-}
-
-.christmas-gradient-text {
-  background: linear-gradient(90deg, #f87171 0%, #facc15 50%, #34d399 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.christmas-footer-badge {
-  background: linear-gradient(135deg, rgba(220, 38, 38, 0.14) 0%, rgba(16, 185, 129, 0.14) 100%);
-  border: 1px solid rgba(250, 204, 21, 0.25);
-  border-radius: 12px;
+  animation: bulbTwinkle 2.4s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .christmas-snowflake,
-  .christmas-bulb {
+  .christmas-bulb,
+  .live-dot {
     animation: none !important;
   }
   .christmas-snow-layer {
     display: none !important;
   }
 }
-

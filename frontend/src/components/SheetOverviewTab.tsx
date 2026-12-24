@@ -14,18 +14,19 @@ import { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { notifications } from '@mantine/notifications';
 import { useAppStore } from '@/store/useAppStore';
+import PageHeader from './PageHeader';
 
 // ─── Status Configuration ────────────────────────────────────────────────────
 function getStatusStyle(status: string) {
   const s = (status || '').toLowerCase().trim();
   if (s === 'khách chốt' || s === 'chốt') {
-    return { color: 'violet', label: 'Khách chốt' };
+    return { color: 'gray', label: 'Khách chốt' };
   }
   if (s === 'đang chạy' || s === 'running') {
-    return { color: 'indigo', label: 'Đang chạy' };
+    return { color: 'pine', label: 'Đang chạy' };
   }
   if (s === 'done' || s === 'xong' || s === 'hoàn thành') {
-    return { color: 'teal', label: 'Hoàn thành' };
+    return { color: 'pine', label: 'Hoàn thành' };
   }
   if (s === 'lỗi' || s === 'error') {
     return { color: 'red', label: 'Lỗi' };
@@ -61,13 +62,13 @@ function StatCard({ label, value, color, icon: Icon, onClick, active }: StatCard
       bg={active ? `var(--mantine-color-${color}-light)` : undefined}
     >
       <Group justify="space-between" align="flex-start">
-        <Text size="xs" c="dimmed" fw={700} tt="uppercase" style={{ letterSpacing: 0.8 }}>{label}</Text>
+        <Text size="xs" c="dimmed" fw={600}>{label}</Text>
         <ThemeIcon color={color} variant={active ? 'filled' : 'light'} size={38} radius="md">
           <Icon size="1.4rem" stroke={1.5} />
         </ThemeIcon>
       </Group>
       <Text
-        fw={800}
+        fw={600}
         fz="1.75rem"
         mt="sm"
         c={active ? `${color}.7` : (color !== 'gray' && color !== 'blue' ? color : undefined)}
@@ -152,7 +153,7 @@ export default function SheetOverviewTab() {
     notifications.show({
       title: 'Đã sao chép',
       message: `Đã copy ${filteredGroups.length} link vào clipboard`,
-      color: 'teal'
+      color: 'pine'
     });
   };
 
@@ -160,51 +161,22 @@ export default function SheetOverviewTab() {
 
   return (
     <Stack gap="lg">
-      {/* ── Page Header ────────────────────────────────────────────────── */}
-      <Group justify="space-between" align="center">
-        <Group gap="md">
-          <ThemeIcon
-            size={48}
-            radius="xl"
-            variant="gradient"
-            gradient={{ from: 'indigo', to: 'cyan', deg: 135 }}
-            style={{ boxShadow: '0 4px 16px rgba(99,102,241,0.25)' }}
-          >
-            <IconChartBar size="1.6rem" stroke={1.5} />
-          </ThemeIcon>
-          <div>
-            <Title order={2} fw={800} style={{ letterSpacing: '-0.5px' }}>Tổng quan dữ liệu Sheet</Title>
-            <Text size="sm" c="dimmed">Xem, tìm kiếm, lọc và xuất danh sách các nhóm URL được đồng bộ từ Google Sheets</Text>
-          </div>
-        </Group>
-        <Group gap="sm">
-          {data && (
-            <Button
-              variant="light"
-              color="indigo"
-              size="md"
-              radius="md"
-              fw={600}
-              leftSection={<IconCopy size={16} />}
-              onClick={copyUrls}
-              disabled={filteredGroups.length === 0}
-            >
-              Sao chép URL ({filteredGroups.length})
+      <PageHeader
+        title="Dữ liệu sheet"
+        description="Danh sách nhóm URL trong tab nguồn, kèm trạng thái và link file."
+        actions={
+          <>
+            {data && (
+              <Button variant="default" leftSection={<IconCopy size={15} />} onClick={copyUrls} disabled={filteredGroups.length === 0}>
+                Sao chép URL ({filteredGroups.length})
+              </Button>
+            )}
+            <Button variant="default" leftSection={<IconRefresh size={15} />} onClick={() => fetchData()} loading={loading} disabled={!selectedSheet}>
+              Làm mới
             </Button>
-          )}
-          <Button
-            variant="default"
-            size="md"
-            radius="md"
-            leftSection={loading ? <Loader size={14} /> : <IconRefresh size={16} />}
-            onClick={() => fetchData()}
-            loading={loading}
-            disabled={!selectedSheet}
-          >
-            Làm mới
-          </Button>
-        </Group>
-      </Group>
+          </>
+        }
+      />
 
       {/* ── Control Panel ── */}
       <Paper withBorder radius="lg" p="xl">
@@ -223,14 +195,9 @@ export default function SheetOverviewTab() {
           </Box>
           {!data && !loading && (
             <Button
-              variant="gradient"
-              gradient={{ from: 'indigo', to: 'cyan', deg: 135 }}
-              size="md"
-              radius="md"
-              fw={600}
+              variant="filled"
               onClick={() => fetchData()}
               disabled={!selectedSheet}
-              style={{ boxShadow: '0 4px 14px rgba(99, 102, 241, 0.28)' }}
             >
               Xem dữ liệu
             </Button>
@@ -281,7 +248,7 @@ export default function SheetOverviewTab() {
             <StatCard
               label="Tổng số URL"
               value={stats.total}
-              color="indigo"
+              color="pine"
               icon={IconWorld}
               active={fileFilter === 'all' && statusFilter === 'all'}
               onClick={() => { setFileFilter('all'); setStatusFilter('all'); }}
@@ -289,7 +256,7 @@ export default function SheetOverviewTab() {
             <StatCard
               label="Đã có file Sheets"
               value={stats.hasFile}
-              color="teal"
+              color="pine"
               icon={IconCheck}
               active={fileFilter === 'has'}
               onClick={() => setFileFilter(fileFilter === 'has' ? 'all' : 'has')}
@@ -305,7 +272,7 @@ export default function SheetOverviewTab() {
             <StatCard
               label="Đang hiển thị"
               value={filteredGroups.length}
-              color="indigo"
+              color="pine"
               icon={IconFilter}
             />
           </SimpleGrid>
@@ -313,7 +280,7 @@ export default function SheetOverviewTab() {
           {/* Status Filter Badges Panel */}
           {stats.byStatus && Object.keys(stats.byStatus).length > 0 && (
             <Paper withBorder radius="lg" p="xl">
-              <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb="sm" style={{ letterSpacing: 0.8 }}>
+              <Text size="xs" fw={600} c="dimmed" mb="sm">
                 Lọc nhanh theo Trạng thái
               </Text>
               <Group gap="xs" wrap="wrap">
@@ -355,13 +322,13 @@ export default function SheetOverviewTab() {
               {/* Header inside table card */}
               <Group justify="space-between" align="center" mb="lg" wrap="wrap">
                 <Group gap="xs">
-                  <ThemeIcon variant="light" color="indigo" size={34} radius="md">
+                  <ThemeIcon variant="light" color="pine" size={34} radius="md">
                     <IconLayersSubtract size="1.3rem" stroke={1.5} />
                   </ThemeIcon>
-                  <Title order={4} fw={800}>
+                  <Title order={4} fw={600}>
                     Danh sách nhóm: {data.sheetName}
                   </Title>
-                  <Badge color="indigo" variant="light" size="sm">
+                  <Badge color="pine" variant="light" size="sm">
                     {filteredGroups.length} / {data.groups.length} dòng
                   </Badge>
                 </Group>
@@ -384,11 +351,10 @@ export default function SheetOverviewTab() {
 
               {/* Segmented Control Filter */}
               <Group mb="lg">
-                <Text size="sm" fw={700} c="dimmed">Phân loại liên kết:</Text>
+                <Text size="sm" fw={600} c="dimmed">Phân loại liên kết:</Text>
                 <SegmentedControl
                   value={fileFilter}
                   onChange={setFileFilter}
-                  radius="md"
                   size="sm"
                   data={[
                     { label: `Tất cả (${data.groups.length})`, value: 'all' },
@@ -419,11 +385,11 @@ export default function SheetOverviewTab() {
                   >
                     <Table.Thead>
                       <Table.Tr>
-                        <Table.Th style={{ width: 70, fontWeight: 700 }}>Dòng</Table.Th>
-                        <Table.Th style={{ fontWeight: 700 }}>Website URL</Table.Th>
-                        <Table.Th style={{ width: 260, fontWeight: 700 }}>Dịch vụ đặt</Table.Th>
-                        <Table.Th style={{ width: 140, fontWeight: 700 }}>Trạng thái</Table.Th>
-                        <Table.Th style={{ width: 130, textAlign: 'center', fontWeight: 700 }}>Google Sheet</Table.Th>
+                        <Table.Th style={{ width: 70, fontWeight: 600 }}>Dòng</Table.Th>
+                        <Table.Th style={{ fontWeight: 600 }}>Website URL</Table.Th>
+                        <Table.Th style={{ width: 260, fontWeight: 600 }}>Dịch vụ đặt</Table.Th>
+                        <Table.Th style={{ width: 140, fontWeight: 600 }}>Trạng thái</Table.Th>
+                        <Table.Th style={{ width: 130, textAlign: 'center', fontWeight: 600 }}>Google Sheet</Table.Th>
                       </Table.Tr>
                     </Table.Thead>
                     <Table.Tbody>
@@ -433,7 +399,7 @@ export default function SheetOverviewTab() {
                           <Table.Tr key={idx}>
                             {/* Row Index */}
                             <Table.Td>
-                              <Text size="xs" fw={700} c="dimmed" ta="center">
+                              <Text size="xs" fw={600} c="dimmed" ta="center">
                                 #{group.rowIndex}
                               </Text>
                             </Table.Td>
@@ -444,7 +410,7 @@ export default function SheetOverviewTab() {
                                 href={group.url}
                                 target="_blank"
                                 size="sm"
-                                fw={700}
+                                fw={600}
                               >
                                 {group.url.replace(/^https?:\/\/(www\.)?/, '')}
                               </Anchor>
@@ -491,7 +457,7 @@ export default function SheetOverviewTab() {
                                     component="a"
                                     href={group.sheetUrl}
                                     target="_blank"
-                                    color="teal"
+                                    color="pine"
                                     variant="light"
                                     size="md"
                                     radius="md"
@@ -522,23 +488,15 @@ export default function SheetOverviewTab() {
       {/* ── Empty Welcome State ── */}
       {!data && !loading && (
         <Paper withBorder radius="lg" p="xl" ta="center">
-          <ThemeIcon size={64} radius="xl" color="indigo" variant="light" mx="auto" mb="md">
-            <IconChartBar size="2rem" stroke={1.5} />
-          </ThemeIcon>
-          <Title order={3} fw={800} mb="xs">Chọn tab Sheet để xem dữ liệu</Title>
+          <Title order={3} fw={600} mb="xs">Chưa chọn tab</Title>
           <Text c="dimmed" size="sm" mb="lg" maw={460} mx="auto">
-            Vui lòng lựa chọn một tab Google Sheet từ menu thả xuống phía trên, sau đó bấm nút Xem dữ liệu để tải bảng thống kê URL và trạng thái.
+            Chọn một tab ở trên rồi bấm Xem dữ liệu.
           </Text>
           {sheetNames.length > 0 && (
             <Button
-              variant="gradient"
-              gradient={{ from: 'indigo', to: 'cyan', deg: 135 }}
-              size="md"
-              radius="md"
-              fw={600}
+              variant="filled"
               onClick={() => fetchData(selectedSheet || sheetNames[0])}
               leftSection={<IconRefresh size={16} />}
-              style={{ boxShadow: '0 4px 14px rgba(99, 102, 241, 0.28)' }}
             >
               Tải tab: {selectedSheet || sheetNames[0]}
             </Button>

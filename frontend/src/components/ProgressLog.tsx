@@ -44,15 +44,15 @@ export default function ProgressLog({ loading, progress, logs, isDone }: Progres
         {/* Header */}
         <Group justify="space-between" align="center">
           <Group gap="xs">
-            {loading && !isDone && <Loader size={16} color="indigo" />}
-            <Text fw={700} size="sm">
-              {isDone ? '✅ Hoàn tất quá trình xử lý' : '⚡ Đang thực hiện tác vụ...'}
+            {loading && !isDone && <Loader size={16} color="pine" />}
+            <Text fw={600} size="sm">
+              {isDone ? 'Đã xong' : 'Đang chạy…'}
             </Text>
           </Group>
           <Group gap="xs">
-            {successCount > 0 && <Badge color="teal" size="sm" radius="md">✓ {successCount} thành công</Badge>}
+            {successCount > 0 && <Badge color="pine" size="sm" radius="md">✓ {successCount} thành công</Badge>}
             {errorCount > 0 && <Badge color="red" size="sm" radius="md">✗ {errorCount} lỗi</Badge>}
-            <Badge color="indigo" variant="light" size="sm" radius="md">
+            <Badge color="pine" variant="light" size="sm" radius="md">
               {progress.current} / {progress.total}
             </Badge>
           </Group>
@@ -62,7 +62,7 @@ export default function ProgressLog({ loading, progress, logs, isDone }: Progres
         <Progress
           value={percentage}
           animated={loading && !isDone}
-          color={isDone ? (errorCount > 0 ? 'orange' : 'teal') : 'indigo'}
+          color={isDone ? (errorCount > 0 ? 'orange' : 'pine') : 'pine'}
           size="md"
           radius="xl"
         />
@@ -104,7 +104,7 @@ export default function ProgressLog({ loading, progress, logs, isDone }: Progres
                     </Text>
                     {log.status === 'error' && log.error && (
                       <Text size="xs" c="red" fw={500} style={{ wordBreak: 'break-all' }}>
-                        ⚠ {log.error}
+                        {log.error}
                       </Text>
                     )}
                     {(log.status === 'success' || log.status === 'already_exists') && log.fileUrl && (
@@ -112,9 +112,9 @@ export default function ProgressLog({ loading, progress, logs, isDone }: Progres
                         href={log.fileUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        style={{ fontSize: '11px', color: 'var(--mantine-color-indigo-filled)', fontWeight: 600 }}
+                        style={{ fontSize: '11px', color: 'var(--mantine-color-pine-filled)', fontWeight: 600 }}
                       >
-                        🔗 Mở Google Sheet {log.sheetTitle ? `(${log.sheetTitle})` : ''}
+                        Mở sheet {log.sheetTitle ? `(${log.sheetTitle})` : ''}
                       </a>
                     )}
                   </Stack>

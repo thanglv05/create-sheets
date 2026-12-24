@@ -36,7 +36,7 @@ export default function SheetSelector({ label = 'Tên Sheet', required, value, o
 
   const options = [
     ...sheetNames.map(n => ({ value: n, label: n })),
-    { value: '__custom__', label: '✏️ Nhập tùy chỉnh...' }
+    { value: '__custom__', label: 'Nhập tên khác…' }
   ];
 
   return (
@@ -47,7 +47,7 @@ export default function SheetSelector({ label = 'Tên Sheet', required, value, o
           required={required} 
           value={value} 
           onChange={(e) => onChange(e.currentTarget.value)} 
-          placeholder="Nhập tên sheet..."
+          placeholder="Nhập tên tab"
           rightSection={
             <Tooltip label="Huỷ nhập tuỳ chỉnh">
               <ActionIcon variant="subtle" onClick={() => { setIsCustom(false); onChange(''); }}>
@@ -64,10 +64,10 @@ export default function SheetSelector({ label = 'Tên Sheet', required, value, o
           value={sheetNames.includes(value) ? value : null}
           onChange={handleSelect}
           searchable
-          placeholder="-- Chọn hoặc tải danh sách --"
+          placeholder="Chọn tab"
           rightSection={
             <Tooltip label="Tải lại danh sách">
-              <ActionIcon variant="subtle" color="indigo" onClick={(e) => { e.stopPropagation(); fetchSelectors(sourceSheetId); }}>
+              <ActionIcon variant="subtle" color="pine" onClick={(e) => { e.stopPropagation(); fetchSelectors(sourceSheetId); }}>
                 <IconRefresh size={16} />
               </ActionIcon>
             </Tooltip>

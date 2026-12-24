@@ -16,6 +16,7 @@ import { notifications } from '@mantine/notifications';
 import { useDisclosure } from '@mantine/hooks';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useRef } from 'react';
+import PageHeader from './PageHeader';
 
 // ─── Elapsed time hook ────────────────────────────────────────────────────────
 function useElapsed(startedAt: string | null) {
@@ -54,21 +55,20 @@ function RunningJobBanner({ job }: { job: any }) {
     <Paper
       p="lg"
       radius="lg"
-      className="glass-panel ambient-glow-indigo"
+      className="panel"
       style={{
-        border: '1px solid var(--mantine-color-indigo-6)',
-        boxShadow: '0 8px 30px var(--glow-indigo)',
+        border: '1px solid var(--mantine-color-pine-6)',
       }}
     >
       <Group justify="space-between" wrap="nowrap" mb="sm">
         <Group gap="xs">
-          <ThemeIcon color="indigo" variant="gradient" gradient={{ from: 'indigo.6', to: 'cyan.5', deg: 135 }} size="md" radius="xl">
+          <ThemeIcon color="pine" variant="filled" size="md" radius="xl">
             <IconPlayerPlay size={14} />
           </ThemeIcon>
           <div>
             <Group gap="xs" align="center">
-              <Text fw={700} size="sm" c="indigo">Đang xử lý: {job.name}</Text>
-              <Badge size="xs" color="indigo" variant="dot">Live</Badge>
+              <Text fw={600} size="sm" c="pine">Đang xử lý: {job.name}</Text>
+              <Badge size="xs" color="pine" variant="dot">Live</Badge>
             </Group>
           </div>
         </Group>
@@ -81,7 +81,7 @@ function RunningJobBanner({ job }: { job: any }) {
             </Text>
           </Group>
           {job.progress?.total > 0 && (
-            <Badge size="sm" color="indigo" variant="filled">
+            <Badge size="sm" color="pine" variant="filled">
               {job.progress.current} / {job.progress.total} URL
             </Badge>
           )}
@@ -91,7 +91,7 @@ function RunningJobBanner({ job }: { job: any }) {
       <Progress
         value={pct}
         animated
-        color="indigo"
+        color="pine"
         size="md"
         radius="xl"
         mb="xs"
@@ -99,7 +99,7 @@ function RunningJobBanner({ job }: { job: any }) {
 
       {lastLog && (
         <Text size="xs" c="dimmed" style={{ fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          ▶ {lastLog.message}
+          {lastLog.message}
         </Text>
       )}
     </Paper>
@@ -108,9 +108,9 @@ function RunningJobBanner({ job }: { job: any }) {
 
 // ─── Status icon helper ───────────────────────────────────────────────────────
 function StatusIcon({ status }: { status: string }) {
-  if (status === 'done') return <ThemeIcon color="teal" variant="light" size="sm" radius="xl"><IconCheck size={12} /></ThemeIcon>;
+  if (status === 'done') return <ThemeIcon color="pine" variant="light" size="sm" radius="xl"><IconCheck size={12} /></ThemeIcon>;
   if (status === 'error') return <ThemeIcon color="red" variant="light" size="sm" radius="xl"><IconAlertCircle size={12} /></ThemeIcon>;
-  if (status === 'running') return <ThemeIcon color="indigo" variant="light" size="sm" radius="xl"><IconPlayerPlay size={12} /></ThemeIcon>;
+  if (status === 'running') return <ThemeIcon color="pine" variant="light" size="sm" radius="xl"><IconPlayerPlay size={12} /></ThemeIcon>;
   return <ThemeIcon color="orange" variant="light" size="sm" radius="xl"><IconClock size={12} /></ThemeIcon>;
 }
 
@@ -182,7 +182,7 @@ export default function JobsTab() {
     try {
       await axios.delete(`/api/run/jobs/${id}`);
       fetchJobs();
-      notifications.show({ title: 'Đã xóa', message: 'Xóa job thành công!', color: 'teal' });
+      notifications.show({ title: 'Đã xóa', message: 'Xóa job thành công!', color: 'pine' });
     } catch {
       notifications.show({ title: 'Lỗi', message: 'Không thể xóa job!', color: 'red' });
     }
@@ -193,7 +193,7 @@ export default function JobsTab() {
     try {
       await axios.delete('/api/run/history');
       fetchJobs();
-      notifications.show({ title: 'Đã xóa', message: 'Đã xóa lịch sử jobs hoàn thành/lỗi!', color: 'teal' });
+      notifications.show({ title: 'Đã xóa', message: 'Đã xóa lịch sử jobs hoàn thành/lỗi!', color: 'pine' });
     } catch {
       notifications.show({ title: 'Lỗi', message: 'Không thể xóa lịch sử!', color: 'red' });
     }
@@ -251,65 +251,24 @@ export default function JobsTab() {
 
   return (
     <Stack gap="xl">
-      {/* ── Page Header ────────────────────────────────────────────────── */}
-      <Paper
-        p="xl"
-        radius="lg"
-        className="glass-panel ambient-glow-indigo"
-        style={{
-          borderLeft: '4px solid var(--mantine-color-blue-6)',
-        }}
-      >
-        <Group justify="space-between" align="center" wrap="wrap">
-          <Group gap="md">
-            <ThemeIcon
-              size={54}
-              radius="xl"
-              variant="gradient"
-              gradient={{ from: 'blue.6', to: 'indigo.5', deg: 135 }}
-              style={{
-                boxShadow: '0 6px 20px var(--glow-indigo)',
-                flexShrink: 0,
-              }}
-            >
-              <IconListCheck size="1.8rem" stroke={1.6} />
-            </ThemeIcon>
-            <div>
-              <Group gap="xs" align="center">
-                <Title order={2} fw={800} style={{ letterSpacing: '-0.5px' }}>
-                  Danh Sách & Quản Lý Jobs
-                </Title>
-                <Badge color="blue" variant="filled" size="sm">
-                  {jobs.length} Nhiệm vụ
-                </Badge>
-              </Group>
-              <Text size="sm" c="dimmed" mt={4}>
-                Theo dõi hàng đợi tự động hóa dữ liệu, tiến độ realtime và nhật ký từng tác vụ
-              </Text>
-            </div>
-          </Group>
-
-          <Group gap="sm">
-            {(counts.done > 0 || counts.error > 0) && !isQueueRunning && (
-              <Button
-                size="sm"
-                variant="light"
-                color="red"
-                radius="md"
-                onClick={clearHistory}
-              >
-                Xóa lịch sử ({counts.done + counts.error})
-              </Button>
-            )}
-          </Group>
-        </Group>
-      </Paper>
+      <PageHeader
+        title="Jobs"
+        meta={`${jobs.length} job`}
+        description="Hàng đợi tạo file, tiến độ và log của từng job."
+        actions={
+          (counts.done > 0 || counts.error > 0) && !isQueueRunning ? (
+            <Button variant="default" onClick={clearHistory}>
+              Xóa lịch sử ({counts.done + counts.error})
+            </Button>
+          ) : null
+        }
+      />
 
       {/* Live running banner */}
       {runningJob && <RunningJobBanner job={runningJob} />}
 
       {/* ── Jobs Table Section with Filter & Pagination ─────────────────── */}
-      <Paper p="xl" radius="lg" className="glass-panel">
+      <Paper p="lg" radius="lg" className="panel">
         {/* Controls Toolbar */}
         <Group justify="space-between" mb="lg" align="center" wrap="wrap">
           {/* Status Filter Tabs */}
@@ -324,7 +283,6 @@ export default function JobsTab() {
               { label: `Lỗi (${counts.error})`, value: 'error' },
             ]}
             size="sm"
-            radius="md"
           />
 
           {/* Search Input */}
@@ -364,11 +322,11 @@ export default function JobsTab() {
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th style={{ width: 32 }}></Table.Th>
-                  <Table.Th style={{ fontWeight: 700 }}>Tên Job & Thời Điểm Tạo</Table.Th>
-                  <Table.Th style={{ width: 130, fontWeight: 700 }}>Trạng thái</Table.Th>
-                  <Table.Th style={{ fontWeight: 700 }}>Tiến độ</Table.Th>
-                  <Table.Th style={{ width: 130, fontWeight: 700 }}>Thời gian chạy</Table.Th>
-                  <Table.Th style={{ width: 90, textAlign: 'right', fontWeight: 700 }}>Hành động</Table.Th>
+                  <Table.Th style={{ fontWeight: 600 }}>Tên Job & Thời Điểm Tạo</Table.Th>
+                  <Table.Th style={{ width: 130, fontWeight: 600 }}>Trạng thái</Table.Th>
+                  <Table.Th style={{ fontWeight: 600 }}>Tiến độ</Table.Th>
+                  <Table.Th style={{ width: 130, fontWeight: 600 }}>Thời gian chạy</Table.Th>
+                  <Table.Th style={{ width: 90, textAlign: 'right', fontWeight: 600 }}>Hành động</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -437,9 +395,9 @@ export default function JobsTab() {
         title={
           <Group gap="xs">
             <IconTerminal size={18} />
-            <Text fw={700} size="md">Log chi tiết: {selectedJob?.name}</Text>
+            <Text fw={600} size="md">Log chi tiết: {selectedJob?.name}</Text>
             {selectedJob?.status === 'running' && (
-              <Badge color="indigo" size="xs" variant="dot">Live</Badge>
+              <Badge color="pine" size="xs" variant="dot">Live</Badge>
             )}
           </Group>
         }
@@ -458,7 +416,7 @@ export default function JobsTab() {
               {selectedJob.progress?.total > 0 && (
                 <div>
                   <Text size="xs" c="dimmed">Tiến độ</Text>
-                  <Text size="sm" fw={700}>{selectedJob.progress.current} / {selectedJob.progress.total}</Text>
+                  <Text size="sm" fw={600}>{selectedJob.progress.current} / {selectedJob.progress.total}</Text>
                 </div>
               )}
               {selectedJob.startedAt && (
@@ -531,13 +489,13 @@ function JobRow({ job, getStatusColor, getStatusLabel, onViewLog, onDelete }: an
     <Table.Tr style={job.status === 'running' ? { background: 'rgba(92, 124, 250, 0.05)' } : undefined}>
       <Table.Td>
         {job.status === 'running' ? (
-          <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: 'var(--mantine-color-indigo-5)' }} className="live-dot" />
+          <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: 'var(--mantine-color-pine-5)' }} className="live-dot" />
         ) : (
           <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: `var(--mantine-color-${getStatusColor(job.status)}-4)` }} />
         )}
       </Table.Td>
       <Table.Td>
-        <Text fw={700} size="sm">{job.name}</Text>
+        <Text fw={600} size="sm">{job.name}</Text>
         <Text size="xs" c="dimmed">{new Date(job.createdAt).toLocaleString('vi-VN')}</Text>
       </Table.Td>
       <Table.Td>
@@ -556,7 +514,7 @@ function JobRow({ job, getStatusColor, getStatusLabel, onViewLog, onDelete }: an
                 animated={job.status === 'running'}
                 style={{ flex: 1, minWidth: 80 }}
               />
-              <Text size="xs" fw={700} style={{ flexShrink: 0 }}>{pct}%</Text>
+              <Text size="xs" fw={600} style={{ flexShrink: 0 }}>{pct}%</Text>
             </Group>
             <Text size="xs" c="dimmed">{job.progress.current} / {job.progress.total}</Text>
           </Stack>
@@ -582,7 +540,7 @@ function JobRow({ job, getStatusColor, getStatusLabel, onViewLog, onDelete }: an
       <Table.Td style={{ textAlign: 'right' }}>
         <Group gap="xs" justify="flex-end">
           <Tooltip label="Xem logs chi tiết" withArrow position="left">
-            <ActionIcon color="indigo" variant="subtle" onClick={onViewLog} size="md">
+            <ActionIcon color="pine" variant="subtle" onClick={onViewLog} size="md">
               <IconTerminal size={16} />
             </ActionIcon>
           </Tooltip>

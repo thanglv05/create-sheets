@@ -5,6 +5,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { notifications } from '@mantine/notifications';
+import PageHeader from './PageHeader';
 
 export default function ConfigTab() {
   const { config, fetchConfig } = useAppStore();
@@ -91,9 +92,9 @@ export default function ConfigTab() {
 
       await axios.post('/api/config', { ...formData, nameMap: nameMapObj });
       notifications.show({
-        title: 'Thành công ✅',
+        title: 'Đã lưu',
         message: 'Đã lưu cấu hình tài nguyên hệ thống!',
-        color: 'teal',
+        color: 'pine',
       });
       fetchConfig();
     } catch(e) {
@@ -107,67 +108,21 @@ export default function ConfigTab() {
 
   return (
     <Stack gap="xl">
-      {/* ── Hero Banner ────────────────────────────────────────────────── */}
-      <Paper
-        p="xl"
-        radius="lg"
-        className="glass-panel ambient-glow-amber"
-        style={{
-          borderLeft: '4px solid var(--mantine-color-amber-6)',
-        }}
-      >
-        <Group justify="space-between" align="center" wrap="wrap">
-          <Group gap="md">
-            <ThemeIcon
-              size={54}
-              radius="xl"
-              variant="gradient"
-              gradient={{ from: 'amber.6', to: 'orange.5', deg: 135 }}
-              style={{
-                boxShadow: '0 6px 20px var(--glow-amber)',
-                flexShrink: 0,
-              }}
-            >
-              <IconSettings size="1.8rem" stroke={1.6} />
-            </ThemeIcon>
-            <div>
-              <Group gap="xs" align="center">
-                <Title order={2} fw={800} style={{ letterSpacing: '-0.5px' }}>
-                  Cấu Hình Tài Nguyên & Hệ Thống
-                </Title>
-                <Badge color="amber" variant="filled" size="sm">
-                  Google Workspace
-                </Badge>
-              </Group>
-              <Text size="sm" c="dimmed" mt={4}>
-                Quản lý các ID tài nguyên Drive, Template mẫu mặc định và ánh xạ dịch vụ sang Google Sheets
-              </Text>
-            </div>
-          </Group>
-
-          <Button
-            variant="gradient"
-            gradient={{ from: 'amber.6', to: 'orange.5', deg: 135 }}
-            size="md"
-            radius="md"
-            fw={700}
-            leftSection={<IconCheck size={18} />}
-            onClick={save}
-            style={{ boxShadow: '0 4px 14px var(--glow-amber)' }}
-          >
-            Lưu Cấu Hình
+      <PageHeader
+        title="Cấu hình"
+        description="ID Drive, template mặc định và cách ánh xạ tên dịch vụ sang tên tab."
+        actions={
+          <Button leftSection={<IconCheck size={16} />} onClick={save}>
+            Lưu cấu hình
           </Button>
-        </Group>
-      </Paper>
+        }
+      />
 
       {/* ── Section: Drive & Sheets ────────────────────────────────────── */}
-      <Paper p="xl" radius="lg" className="glass-panel">
+      <Paper p="lg" radius="lg" className="panel">
         <Group gap="xs" mb="xs" align="center">
-          <ThemeIcon color="amber" variant="light" size={28} radius="md">
-            <IconFolder size={16} />
-          </ThemeIcon>
-          <Title order={3} fw={800} style={{ letterSpacing: '-0.3px' }}>
-            Cấu hình Drive & Google Sheets Mặc định
+          <Title order={3} fw={600}>
+            Drive và Google Sheets
           </Title>
         </Group>
         <Text size="sm" c="dimmed" mb="lg">
@@ -176,7 +131,7 @@ export default function ConfigTab() {
 
         <SimpleGrid cols={{ base: 1, sm: 3 }} mb="md">
           <TextInput
-            label="Template Spreadsheet ID (Mẫu)"
+            label="Template ID"
             placeholder="Nhập ID Sheet mẫu..."
             value={formData.templateId}
             onChange={(e) => setFormData({ ...formData, templateId: e.target.value })}
@@ -184,7 +139,7 @@ export default function ConfigTab() {
             styles={{ input: { fontFamily: 'monospace', fontSize: 13 } }}
           />
           <TextInput
-            label="Folder ID (Thư mục Google Drive)"
+            label="Folder ID"
             placeholder="Nhập ID Folder chứa..."
             value={formData.folderId}
             onChange={(e) => setFormData({ ...formData, folderId: e.target.value })}
@@ -192,7 +147,7 @@ export default function ConfigTab() {
             styles={{ input: { fontFamily: 'monospace', fontSize: 13 } }}
           />
           <TextInput
-            label="Source Spreadsheet ID (Bảng Nguồn)"
+            label="Source Sheet ID"
             placeholder="Nhập ID Sheet nguồn..."
             value={formData.sourceSheetId}
             onChange={(e) => setFormData({ ...formData, sourceSheetId: e.target.value })}
@@ -203,15 +158,12 @@ export default function ConfigTab() {
       </Paper>
 
       {/* ── Section: Name Map ────────────────────────────────────────── */}
-      <Paper p="xl" radius="lg" className="glass-panel">
+      <Paper p="lg" radius="lg" className="panel">
         <Group justify="space-between" mb="md" align="flex-end" wrap="wrap">
           <div>
             <Group gap="xs" align="center">
-              <ThemeIcon color="amber" variant="light" size={28} radius="md">
-                <IconFileSpreadsheet size={16} />
-              </ThemeIcon>
-              <Title order={3} fw={800} style={{ letterSpacing: '-0.3px' }}>
-                Mapping Tên Dịch Vụ (Name Map)
+              <Title order={3} fw={600}>
+                Ánh xạ tên dịch vụ
               </Title>
             </Group>
             <Text size="xs" c="dimmed" mt={4}>
@@ -220,10 +172,8 @@ export default function ConfigTab() {
           </div>
           <Button
             size="sm"
-            variant="light"
-            color="amber"
-            radius="md"
-            fw={700}
+            variant="default"
+            color="gray"
             leftSection={rawJsonMode ? <IconSettings size={14} /> : <IconCode size={14} />}
             onClick={toggleJsonMode}
           >
@@ -245,9 +195,9 @@ export default function ConfigTab() {
             <Table withTableBorder striped highlightOnHover>
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th style={{ width: '45%', fontWeight: 700 }}>Tên dịch vụ hệ thống</Table.Th>
-                  <Table.Th style={{ width: '45%', fontWeight: 700 }}>Tiền tố Tab Sheet tương ứng</Table.Th>
-                  <Table.Th style={{ width: '10%', textAlign: 'right', fontWeight: 700 }}>Xóa</Table.Th>
+                  <Table.Th style={{ width: '45%', fontWeight: 600 }}>Tên dịch vụ hệ thống</Table.Th>
+                  <Table.Th style={{ width: '45%', fontWeight: 600 }}>Tiền tố Tab Sheet tương ứng</Table.Th>
+                  <Table.Th style={{ width: '10%', textAlign: 'right', fontWeight: 600 }}>Xóa</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -279,8 +229,8 @@ export default function ConfigTab() {
               </Table.Tbody>
             </Table>
             <Group justify="center" mt="md">
-              <Button size="sm" variant="default" radius="md" leftSection={<IconPlus size={14} />} onClick={addMappingRow}>
-                Thêm Dịch Vụ Mới
+              <Button size="sm" variant="default" leftSection={<IconPlus size={14} />} onClick={addMappingRow}>
+                Thêm dịch vụ
               </Button>
             </Group>
           </Box>

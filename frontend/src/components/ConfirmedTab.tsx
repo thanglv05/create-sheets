@@ -7,6 +7,7 @@ import {
 import { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { notifications } from '@mantine/notifications';
+import PageHeader from './PageHeader';
 
 export default function ConfirmedTab() {
   const [list, setList] = useState<any[]>([]);
@@ -21,9 +22,9 @@ export default function ConfirmedTab() {
       setList(results);
       if (results.length > 0) {
         notifications.show({
-          title: 'Khách chốt mới 🎯',
+          title: 'Khách chốt',
           message: `Đã tìm thấy ${results.length} khách hàng ở trạng thái chốt đơn!`,
-          color: 'rose',
+          color: 'pine',
         });
       }
     } catch (e) {
@@ -52,9 +53,9 @@ export default function ConfirmedTab() {
       const urls = list.map(i => i.url);
       await axios.post('/api/tools/confirm-to-running', { urls });
       notifications.show({
-        title: 'Thành công ✅',
+        title: 'Đã cập nhật',
         message: 'Đã cập nhật trạng thái các URL sang Đang chạy!',
-        color: 'teal',
+        color: 'pine',
       });
       refresh();
     } catch (e) {
@@ -70,100 +71,41 @@ export default function ConfirmedTab() {
     const urls = filteredList.map(i => i.sheetUrl).filter(Boolean).join('\n');
     navigator.clipboard.writeText(urls);
     notifications.show({
-      title: 'Đã sao chép 📋',
+      title: 'Đã sao chép',
       message: `Đã copy ${filteredList.filter(i => i.sheetUrl).length} liên kết Google Sheets vào clipboard!`,
-      color: 'teal',
+      color: 'pine',
     });
   };
 
   return (
     <Stack gap="xl">
-      {/* ── Hero Banner ────────────────────────────────────────────────── */}
-      <Paper
-        p="xl"
-        radius="lg"
-        className="glass-panel ambient-glow-rose"
-        style={{
-          borderLeft: '4px solid var(--mantine-color-rose-6)',
-        }}
-      >
-        <Group justify="space-between" align="center" wrap="wrap">
-          <Group gap="md">
-            <ThemeIcon
-              size={54}
-              radius="xl"
-              variant="gradient"
-              gradient={{ from: 'rose.6', to: 'pink.5', deg: 135 }}
-              style={{
-                boxShadow: '0 6px 20px var(--glow-rose)',
-                flexShrink: 0,
-              }}
-            >
-              <IconUserCheck size="1.8rem" stroke={1.6} />
-            </ThemeIcon>
-            <div>
-              <Group gap="xs" align="center">
-                <Title order={2} fw={800} style={{ letterSpacing: '-0.5px' }}>
-                  Quản Lý Khách Hàng Đã Chốt
-                </Title>
-                <Badge color="rose" variant="filled" size="sm">
-                  {list.length} Khách Hàng
-                </Badge>
-              </Group>
-              <Text size="sm" c="dimmed" mt={4}>
-                Theo dõi các URL website được đánh dấu &quot;Khách chốt&quot; và thực hiện thao tác chuyển hàng loạt sang &quot;Đang chạy&quot;
-              </Text>
-            </div>
-          </Group>
-
-          <Group gap="sm">
-            <Button
-              variant="default"
-              size="md"
-              radius="md"
-              leftSection={<IconRefresh size={16} />}
-              onClick={refresh}
-              loading={loading}
-            >
+      <PageHeader
+        title="Khách chốt"
+        meta={`${list.length} khách`}
+        description='Các URL có trạng thái "Khách chốt" trong sheet tháng hiện tại.'
+        actions={
+          <>
+            <Button variant="default" leftSection={<IconRefresh size={15} />} onClick={refresh} loading={loading}>
               Tải lại
             </Button>
-            <Button
-              variant="light"
-              color="rose"
-              size="md"
-              radius="md"
-              fw={700}
-              leftSection={<IconCopy size={16} />}
-              onClick={copyAll}
-              disabled={filteredList.length === 0}
-            >
-              Copy Link Sheets ({filteredList.filter(i => i.sheetUrl).length})
+            <Button variant="default" leftSection={<IconCopy size={15} />} onClick={copyAll} disabled={filteredList.length === 0}>
+              Copy link sheet ({filteredList.filter(i => i.sheetUrl).length})
             </Button>
-            <Button
-              variant="gradient"
-              gradient={{ from: 'rose.6', to: 'pink.5', deg: 135 }}
-              size="md"
-              radius="md"
-              fw={700}
-              leftSection={<IconBolt size={18} />}
-              onClick={bulkRunning}
-              disabled={list.length === 0}
-              style={{ boxShadow: '0 4px 14px var(--glow-rose)' }}
-            >
-              Chuyển &quot;Đang chạy&quot; ({list.length})
+            <Button leftSection={<IconBolt size={15} />} onClick={bulkRunning} disabled={list.length === 0}>
+              Chuyển sang &quot;Đang chạy&quot; ({list.length})
             </Button>
-          </Group>
-        </Group>
-      </Paper>
+          </>
+        }
+      />
 
       {/* ── Filter & Search Bar ─────────────────────────────────────────── */}
-      <Paper p="md" radius="lg" className="glass-panel">
+      <Paper p="md" radius="lg" className="panel">
         <Group justify="space-between" align="center" wrap="wrap">
           <Group gap="xs">
-            <Text size="sm" fw={700}>
+            <Text size="sm" fw={600}>
               Danh sách chi tiết ({filteredList.length}/{list.length})
             </Text>
-            <Badge color="teal" variant="light" size="sm">
+            <Badge color="pine" variant="light" size="sm">
               {list.filter(i => i.sheetUrl).length} có link file
             </Badge>
           </Group>
@@ -186,7 +128,7 @@ export default function ConfirmedTab() {
       </Paper>
 
       {/* ── Main Data Table ────────────────────────────────────────────── */}
-      <Paper p="xl" radius="lg" className="glass-panel">
+      <Paper p="lg" radius="lg" className="panel">
         {filteredList.length === 0 ? (
           <Paper py={40} ta="center" radius="md" withBorder style={{ background: 'var(--mantine-color-default-hover)' }}>
             <ThemeIcon size={48} radius="xl" color="gray" variant="light" mb="xs">
@@ -202,10 +144,10 @@ export default function ConfirmedTab() {
           <Table striped withTableBorder highlightOnHover verticalSpacing="sm">
             <Table.Thead>
               <Table.Tr>
-                <Table.Th style={{ width: 45, fontWeight: 700 }}>#</Table.Th>
-                <Table.Th style={{ fontWeight: 700 }}>URL Website Khách Hàng</Table.Th>
-                <Table.Th style={{ width: 220, fontWeight: 700 }}>Tên Sheet (K)</Table.Th>
-                <Table.Th style={{ width: 180, fontWeight: 700 }}>Link Google Sheet</Table.Th>
+                <Table.Th style={{ width: 45, fontWeight: 600 }}>#</Table.Th>
+                <Table.Th style={{ fontWeight: 600 }}>URL Website Khách Hàng</Table.Th>
+                <Table.Th style={{ width: 220, fontWeight: 600 }}>Tên Sheet (K)</Table.Th>
+                <Table.Th style={{ width: 180, fontWeight: 600 }}>Link Google Sheet</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -231,7 +173,7 @@ export default function ConfirmedTab() {
                         rel="noopener noreferrer"
                         size="compact-xs"
                         variant="light"
-                        color="rose"
+                        color="pine"
                         rightSection={<IconExternalLink size={12} />}
                       >
                         Mở Google Sheet

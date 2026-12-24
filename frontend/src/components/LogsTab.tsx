@@ -3,6 +3,7 @@ import { Paper, Title, Text, Group, Select, ThemeIcon, Button, Badge, ActionIcon
 import { IconTerminal, IconTrash, IconFilter, IconArrowDown, IconPlayerPlay, IconCopy } from '@tabler/icons-react';
 import { useAppStore } from '@/store/useAppStore';
 import { useState, useRef, useEffect } from 'react';
+import PageHeader from './PageHeader';
 
 export default function LogsTab() {
   const { logs, jobs, clearLogs } = useAppStore();
@@ -38,73 +39,23 @@ export default function LogsTab() {
 
   return (
     <Stack gap="xl">
-      {/* ── Hero Banner ────────────────────────────────────────────────── */}
-      <Paper
-        p="xl"
-        radius="lg"
-        className="glass-panel ambient-glow-cyan"
-        style={{
-          borderLeft: '4px solid var(--mantine-color-cyan-6)',
-        }}
-      >
-        <Group justify="space-between" align="center" wrap="wrap">
-          <Group gap="md">
-            <ThemeIcon
-              size={54}
-              radius="xl"
-              variant="gradient"
-              gradient={{ from: 'cyan.6', to: 'blue.5', deg: 135 }}
-              style={{
-                boxShadow: '0 6px 20px var(--glow-cyan)',
-                flexShrink: 0,
-              }}
-            >
-              <IconTerminal size="1.8rem" stroke={1.6} />
-            </ThemeIcon>
-            <div>
-              <Group gap="xs" align="center">
-                <Title order={2} fw={800} style={{ letterSpacing: '-0.5px' }}>
-                  Nhật Ký Hệ Thống Thời Gian Thực
-                </Title>
-                <Badge color="cyan" variant="dot" size="sm">
-                  Live Stream
-                </Badge>
-              </Group>
-              <Text size="sm" c="dimmed" mt={4}>
-                Theo dõi chi tiết các luồng sự kiện Backend, API calls, SSE streaming và tác vụ Google Sheets
-              </Text>
-            </div>
-          </Group>
-
-          <Group gap="sm">
-            <Button
-              variant="light"
-              color="cyan"
-              size="sm"
-              radius="md"
-              leftSection={<IconCopy size={16} />}
-              onClick={copyLogs}
-              disabled={filteredLogs.length === 0}
-            >
-              Sao Chép Logs
+      <PageHeader
+        title="Log"
+        description="Log realtime từ backend và các job đang chạy."
+        actions={
+          <>
+            <Button variant="default" leftSection={<IconCopy size={15} />} onClick={copyLogs} disabled={filteredLogs.length === 0}>
+              Sao chép
             </Button>
-            <Button
-              variant="subtle"
-              color="red"
-              size="sm"
-              radius="md"
-              leftSection={<IconTrash size={16} />}
-              onClick={clearLogs}
-              disabled={logs.length === 0}
-            >
-              Xóa Nhật Ký
+            <Button variant="subtle" color="red" leftSection={<IconTrash size={15} />} onClick={clearLogs} disabled={logs.length === 0}>
+              Xóa log
             </Button>
-          </Group>
-        </Group>
-      </Paper>
+          </>
+        }
+      />
 
       {/* ── Terminal Console ───────────────────────────────────────────── */}
-      <Paper p="xl" radius="lg" className="glass-panel">
+      <Paper p="lg" radius="lg" className="panel">
         <Group justify="space-between" mb="md" align="center" wrap="wrap">
           <Group gap="md">
             <Group gap="xs">
@@ -113,16 +64,16 @@ export default function LogsTab() {
                   width: 8,
                   height: 8,
                   borderRadius: '50%',
-                  background: 'var(--mantine-color-teal-5)',
+                  background: 'var(--mantine-color-pine-5)',
                   display: 'inline-block'
                 }}
                 className="live-dot"
               />
-              <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: 0.8 }}>
+              <Text size="xs" fw={600} c="dimmed">
                 Console Stream Output
               </Text>
             </Group>
-            <Badge color="cyan" variant="light" size="sm">
+            <Badge color="gray" variant="light" size="sm">
               {filteredLogs.length} dòng
             </Badge>
           </Group>
@@ -133,11 +84,10 @@ export default function LogsTab() {
               checked={autoScroll}
               onChange={(e) => setAutoScroll(e.currentTarget.checked)}
               size="xs"
-              color="cyan"
+              color="gray"
             />
             <Select
               size="xs"
-              radius="md"
               placeholder="Lọc theo Job..."
               leftSection={<IconFilter size={14} />}
               data={jobs.map(j => ({ value: j.id, label: j.name }))}

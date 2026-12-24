@@ -6,7 +6,7 @@ import {
   SegmentedControl, Stack, Tooltip, CopyButton, Checkbox
 } from '@mantine/core';
 import {
-  IconUsers, IconLink, IconUpload, IconTag, IconRobot,
+  IconUsers, IconLink, IconUpload, IconTag, IconWorldSearch,
   IconSearch, IconPlus, IconTrash, IconSettings, IconTool,
   IconMail, IconTargetArrow, IconChevronDown, IconChevronUp,
   IconCopy, IconSparkles, IconLayersIntersect, IconClipboard,
@@ -22,6 +22,7 @@ import DriveFileSelector from './DriveFileSelector';
 import { useAppStore } from '@/store/useAppStore';
 import { useStreamTask } from '@/hooks/useStreamTask';
 import ProgressLog from './ProgressLog';
+import PageHeader from './PageHeader';
 
 // ─── Tool Themes Configuration ──────────────────────────────────────────────
 interface ToolMeta {
@@ -29,100 +30,64 @@ interface ToolMeta {
   label: string;
   shortLabel: string;
   icon: React.ComponentType<any>;
-  gradient: { from: string; to: string; deg: number };
-  color: string;
-  glowClass: string;
-  textClass: string;
   description: string;
 }
 
 const TOOLS_CONFIG: Record<string, ToolMeta> = {
   'customer-confirmed': {
     id: 'customer-confirmed',
-    label: 'Tìm Khách Chốt',
+    label: 'Tìm khách chốt',
     shortLabel: 'Khách chốt',
     icon: IconUsers,
-    gradient: { from: 'rose.6', to: 'pink.5', deg: 135 },
-    color: 'rose',
-    glowClass: 'ambient-glow-rose',
-    textClass: 'gradient-text-rose',
     description: 'Quét tự động toàn bộ sheet để tìm các URL có trạng thái khách chốt và đối soát với file Google Sheets tương ứng trong Drive.',
   },
   'get-url': {
     id: 'get-url',
-    label: 'Tra Cứu Link File',
+    label: 'Tra link file',
     shortLabel: 'Tra link file',
     icon: IconLink,
-    gradient: { from: 'cyan.6', to: 'blue.5', deg: 135 },
-    color: 'cyan',
-    glowClass: 'ambient-glow-cyan',
-    textClass: 'gradient-text-cyan',
     description: 'Tra cứu hàng loạt link Google Sheets theo danh sách tên file hoặc tên miền website.',
   },
   'push-data': {
     id: 'push-data',
-    label: 'Push Data Đơn Lẻ',
+    label: 'Push data',
     shortLabel: 'Push data',
     icon: IconUpload,
-    gradient: { from: 'teal.6', to: 'emerald.5', deg: 135 },
-    color: 'teal',
-    glowClass: 'ambient-glow-emerald',
-    textClass: 'gradient-text-emerald',
     description: 'Gọi external API để lấy dữ liệu Excel và điền tự động vào đúng tab trong Google Sheets theo từng Set ID.',
   },
   'update-status': {
     id: 'update-status',
-    label: 'Cập Nhật Trạng Thái',
-    shortLabel: 'Cập nhật TT',
+    label: 'Cập nhật trạng thái',
+    shortLabel: 'Cập nhật trạng thái',
     icon: IconTag,
-    gradient: { from: 'amber.6', to: 'orange.5', deg: 135 },
-    color: 'orange',
-    glowClass: 'ambient-glow-amber',
-    textClass: 'gradient-text-amber',
     description: 'Tìm kiếm danh sách URL trong Google Sheet và ghi chú trạng thái tiến độ vào cột chỉ định.',
   },
   'scrape-info': {
     id: 'scrape-info',
-    label: 'AI Scrape & Điền Thông Tin',
-    shortLabel: 'Điền Info',
-    icon: IconRobot,
-    gradient: { from: 'violet.6', to: 'grape.5', deg: 135 },
-    color: 'grape',
-    glowClass: 'ambient-glow-violet',
-    textClass: 'gradient-text-violet',
+    label: 'Scrape & điền thông tin',
+    shortLabel: 'Scrape info',
+    icon: IconWorldSearch,
     description: 'Tự động cào dữ liệu doanh nghiệp từ website (Tên công ty, Hotline, Địa chỉ...) và ghi vào tab THÔNG TIN.',
   },
   'add-single-tab': {
     id: 'add-single-tab',
-    label: 'Thêm Tab Dịch Vụ Đơn Lẻ',
-    shortLabel: 'Thêm Tab',
+    label: 'Thêm tab dịch vụ',
+    shortLabel: 'Thêm tab',
     icon: IconPlus,
-    gradient: { from: 'indigo.6', to: 'blue.5', deg: 135 },
-    color: 'indigo',
-    glowClass: 'ambient-glow-indigo',
-    textClass: 'gradient-text-indigo',
     description: 'Sao chép và tạo các tab dịch vụ đơn lẻ từ template chuẩn vào danh sách các file Google Sheets đang hoạt động.',
   },
   'insert-email': {
     id: 'insert-email',
-    label: 'Điền Email & Bảo Mật',
-    shortLabel: 'Điền Email',
+    label: 'Điền email',
+    shortLabel: 'Điền email',
     icon: IconMail,
-    gradient: { from: 'teal.6', to: 'cyan.5', deg: 135 },
-    color: 'teal',
-    glowClass: 'ambient-glow-teal',
-    textClass: 'gradient-text-teal',
     description: 'Tự động tìm kiếm file Sheet và điền thông tin Gmail, Password, App Password, 2FA và Recovery vào tab THÔNG TIN.',
   },
   'insert-target-url': {
     id: 'insert-target-url',
-    label: 'Điền Target URL',
+    label: 'Điền target URL',
     shortLabel: 'Target URL',
     icon: IconTargetArrow,
-    gradient: { from: 'pink.6', to: 'violet.5', deg: 135 },
-    color: 'pink',
-    glowClass: 'ambient-glow-fuchsia',
-    textClass: 'gradient-text-fuchsia',
     description: 'Tự động tìm file Google Sheets tương ứng và điền URL đích vào ô B1 (TARGET) trong tab THÔNG TIN.',
   },
 };
@@ -153,12 +118,12 @@ function InputToolbar({
     <Group justify="space-between" align="flex-end" mb={6} wrap="wrap">
       <div>
         <Group gap={6} align="center">
-          <Text size="sm" fw={700}>
+          <Text size="sm" fw={600}>
             {label}
             {required && <span style={{ color: 'var(--mantine-color-red-6)', marginLeft: 4 }}>*</span>}
           </Text>
           {lineCount > 0 && (
-            <Badge size="xs" variant="light" color="indigo" radius="md">
+            <Badge size="xs" variant="light" color="pine" radius="md">
               {lineCount} dòng
             </Badge>
           )}
@@ -189,7 +154,7 @@ function InputToolbar({
             <CopyButton value={text}>
               {({ copied, copy }) => (
                 <Tooltip label={copied ? 'Đã sao chép' : 'Sao chép toàn bộ'} withArrow>
-                  <ActionIcon size="xs" variant="subtle" color={copied ? 'teal' : 'gray'} onClick={copy}>
+                  <ActionIcon size="xs" variant="subtle" color={copied ? 'pine' : 'gray'} onClick={copy}>
                     {copied ? <IconCheck size={12} /> : <IconCopy size={12} />}
                   </ActionIcon>
                 </Tooltip>
@@ -213,7 +178,6 @@ export default function ToolsTab() {
   const [loading, setLoading] = useState(false);
 
   const activeMeta = TOOLS_CONFIG[activeSubTab] || TOOLS_CONFIG['customer-confirmed'];
-  const ActiveIcon = activeMeta.icon;
 
   // ── 1. Khách chốt ──
   const [ccSheetName, setCcSheetName] = useState('');
@@ -308,7 +272,7 @@ export default function ToolsTab() {
       const results = res.data.results || [];
       setCcResults(results);
       notifications.show({
-        title: results.length > 0 ? 'Khách chốt mới 🎯' : 'Kết quả',
+        title: results.length > 0 ? 'Khách chốt' : 'Kết quả',
         message: results.length > 0
           ? `Tìm thấy ${results.length} khách hàng ở trạng thái chốt đơn!`
           : 'Không tìm thấy khách hàng nào ở trạng thái chốt đơn.',
@@ -345,7 +309,7 @@ export default function ToolsTab() {
         return;
       }
       await axios.post('/api/tools/push-data-groups', { apiKey: pdApiKey, apiBase: pdApiBase, groups, services: selectedServices });
-      notifications.show({ title: 'Đã tạo Job', message: `Đã tạo job push data cho ${groups.length} nhóm!`, color: 'teal', autoClose: 8000 });
+      notifications.show({ title: 'Đã tạo Job', message: `Đã tạo job push data cho ${groups.length} nhóm!`, color: 'pine', autoClose: 8000 });
     } catch (e: any) {
       notifications.show({ title: 'Lỗi', message: e.response?.data?.error || e.message, color: 'red' });
     } finally {
@@ -371,9 +335,9 @@ export default function ToolsTab() {
       }));
       setScanItems(itemsWithSelect);
       notifications.show({
-        title: 'Quét thành công 🎉',
+        title: 'Đã quét xong',
         message: `Tìm thấy ${data.totalFiles} file. Đã khớp tự động ${data.matchedCount} Google Sheets!`,
-        color: 'teal',
+        color: 'pine',
       });
     } catch (err: any) {
       notifications.show({
@@ -413,7 +377,7 @@ export default function ToolsTab() {
     try {
       const urls = usUrls.split('\n').map(i => i.trim()).filter(i => i);
       await axios.post('/api/tools/update-status', { sheetName: usSheetName, statusText: usStatusText, statusCol: usStatusCol, urls });
-      notifications.show({ title: 'Thành công', message: 'Cập nhật trạng thái hoàn tất!', color: 'teal' });
+      notifications.show({ title: 'Thành công', message: 'Cập nhật trạng thái hoàn tất!', color: 'pine' });
     } catch (e: any) {
       notifications.show({ title: 'Lỗi', message: e.response?.data?.error || e.message, color: 'red' });
     } finally {
@@ -466,7 +430,7 @@ export default function ToolsTab() {
     const tasks = parseBulkText(bulkText);
     if (tasks.length > 0) {
       setPdRows(tasks);
-      notifications.show({ title: 'Nhập thành công', message: `Đã phân tích và thêm ${tasks.length} nhóm!`, color: 'teal' });
+      notifications.show({ title: 'Nhập thành công', message: `Đã phân tích và thêm ${tasks.length} nhóm!`, color: 'pine' });
       setInputMode('manual');
       setBulkText('');
     } else {
@@ -476,85 +440,20 @@ export default function ToolsTab() {
 
   return (
     <Stack gap="xl">
-      {/* ── Top Multi-tool Navigation Pills (Raycast Style) ──────────────── */}
-      <Paper
-        p={6}
-        radius="xl"
-        withBorder
-        style={{
-          background: 'var(--surface-bg)',
-          backdropFilter: 'blur(10px)',
-        }}
-      >
-        <Group gap={4} wrap="wrap" justify="space-between">
+      <PageHeader title="Công cụ" description={activeMeta.description} />
+
+      <Tabs value={activeSubTab} onChange={(v) => v && setActiveSubTab(v)} variant="default">
+        <Tabs.List style={{ flexWrap: 'wrap' }}>
           {Object.values(TOOLS_CONFIG).map((tool) => {
             const IconComp = tool.icon;
-            const isActive = activeSubTab === tool.id;
-
             return (
-              <Button
-                key={tool.id}
-                variant={isActive ? 'gradient' : 'subtle'}
-                gradient={isActive ? tool.gradient : undefined}
-                color={isActive ? undefined : 'gray'}
-                size="sm"
-                radius="lg"
-                fw={isActive ? 700 : 600}
-                leftSection={<IconComp size={16} />}
-                onClick={() => setActiveSubTab(tool.id)}
-                style={{
-                  flex: '1 1 auto',
-                  minWidth: 120,
-                  transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                  boxShadow: isActive ? `0 4px 14px var(--glow-${tool.color})` : 'none',
-                }}
-              >
+              <Tabs.Tab key={tool.id} value={tool.id} leftSection={<IconComp size={15} stroke={1.6} />}>
                 {tool.shortLabel}
-              </Button>
+              </Tabs.Tab>
             );
           })}
-        </Group>
-      </Paper>
-
-      {/* ── Active Tool Hero Banner with Ambient Glow ───────────────────── */}
-      <Paper
-        p="xl"
-        radius="lg"
-        className={`glass-panel ${activeMeta.glowClass}`}
-        style={{
-          borderLeft: `4px solid var(--mantine-color-${activeMeta.color}-6)`,
-        }}
-      >
-        <Group justify="space-between" align="flex-start" wrap="wrap">
-          <Group gap="md" align="center">
-            <ThemeIcon
-              size={54}
-              radius="xl"
-              variant="gradient"
-              gradient={activeMeta.gradient}
-              style={{
-                boxShadow: `0 6px 20px var(--glow-${activeMeta.color})`,
-                flexShrink: 0,
-              }}
-            >
-              <ActiveIcon size="1.8rem" stroke={1.6} />
-            </ThemeIcon>
-            <div>
-              <Group gap="xs" align="center">
-                <Title order={2} fw={800} style={{ letterSpacing: '-0.5px' }}>
-                  {activeMeta.label}
-                </Title>
-                <Badge variant="dot" color={activeMeta.color} size="sm">
-                  Live Engine
-                </Badge>
-              </Group>
-              <Text size="sm" c="dimmed" mt={4} maw={750} style={{ lineHeight: 1.5 }}>
-                {activeMeta.description}
-              </Text>
-            </div>
-          </Group>
-        </Group>
-      </Paper>
+        </Tabs.List>
+      </Tabs>
 
       {/* ── Tool Panel Content ─────────────────────────────────────────── */}
       <Box style={{ minHeight: 520 }}>
@@ -562,21 +461,16 @@ export default function ToolsTab() {
         {/* ════════ 1. KHÁCH CHỐT ════════ */}
         {activeSubTab === 'customer-confirmed' && (
           <Stack gap="lg">
-            <Paper p="xl" radius="lg" className="glass-panel">
+            <Paper p="lg" radius="lg" className="panel">
               <Group align="flex-end" gap="md">
                 <Box style={{ flex: 1, maxWidth: 460 }}>
                   <SheetSelector label="Chọn Sheet tháng cần quét" required value={ccSheetName} onChange={setCcSheetName} />
                 </Box>
                 <Button
-                  variant="gradient"
-                  gradient={activeMeta.gradient}
-                  size="md"
-                  radius="md"
-                  fw={700}
+                  variant="filled"
                   leftSection={<IconSearch size={18} />}
                   onClick={searchConfirmed}
                   loading={loading}
-                  style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
                 >
                   Bắt đầu quét khách chốt
                 </Button>
@@ -584,21 +478,21 @@ export default function ToolsTab() {
             </Paper>
 
             {ccResults.length > 0 && (
-              <Paper p="xl" radius="lg" className="glass-panel">
+              <Paper p="lg" radius="lg" className="panel">
                 <Group justify="space-between" mb="md">
-                  <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: 0.8 }}>
+                  <Text size="xs" fw={600} c="dimmed">
                     Kết quả tìm thấy ({ccResults.length} khách hàng)
                   </Text>
-                  <Badge color="rose" variant="light" size="md">
+                  <Badge color="pine" variant="light" size="md">
                     {ccResults.filter(r => r.sheetUrl).length} đã đối soát file
                   </Badge>
                 </Group>
                 <Table striped highlightOnHover withTableBorder>
                   <Table.Thead>
                     <Table.Tr>
-                      <Table.Th style={{ fontWeight: 700 }}>URL Website Khách</Table.Th>
-                      <Table.Th style={{ fontWeight: 700 }}>Tên Sheet (K)</Table.Th>
-                      <Table.Th style={{ fontWeight: 700, width: 160 }}>Link Google Sheet</Table.Th>
+                      <Table.Th style={{ fontWeight: 600 }}>URL Website Khách</Table.Th>
+                      <Table.Th style={{ fontWeight: 600 }}>Tên Sheet (K)</Table.Th>
+                      <Table.Th style={{ fontWeight: 600, width: 160 }}>Link Google Sheet</Table.Th>
                     </Table.Tr>
                   </Table.Thead>
                   <Table.Tbody>
@@ -615,7 +509,7 @@ export default function ToolsTab() {
                               rel="noopener noreferrer"
                               size="compact-xs"
                               variant="light"
-                              color="rose"
+                              color="pine"
                               rightSection={<IconExternalLink size={12} />}
                             >
                               Mở File
@@ -636,7 +530,7 @@ export default function ToolsTab() {
         {/* ════════ 2. TRA LINK FILE ════════ */}
         {activeSubTab === 'get-url' && (
           <Stack gap="lg">
-            <Paper p="xl" radius="lg" className="glass-panel">
+            <Paper p="lg" radius="lg" className="panel">
               <InputToolbar
                 label="Danh sách tên file hoặc tên miền"
                 description="Mỗi dòng một tên file (ví dụ: visavietnamonline.org, enterhome.com.vn...)"
@@ -654,30 +548,25 @@ export default function ToolsTab() {
                 mb="md"
               />
               <Button
-                variant="gradient"
-                gradient={activeMeta.gradient}
-                size="md"
-                radius="md"
-                fw={700}
+                variant="filled"
                 leftSection={<IconSearch size={18} />}
                 onClick={getUrls}
                 loading={loading}
-                style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
               >
                 Tra cứu URLs trên Google Drive
               </Button>
             </Paper>
 
             {guResults.length > 0 && (
-              <Paper p="xl" radius="lg" className="glass-panel">
-                <Text size="xs" fw={700} tt="uppercase" c="dimmed" mb="md" style={{ letterSpacing: 0.8 }}>
+              <Paper p="lg" radius="lg" className="panel">
+                <Text size="xs" fw={600} c="dimmed" mb="md">
                   Kết quả tra cứu ({guResults.length} file)
                 </Text>
                 <Table striped highlightOnHover withTableBorder>
                   <Table.Thead>
                     <Table.Tr>
-                      <Table.Th style={{ fontWeight: 700 }}>Tên file / Domain</Table.Th>
-                      <Table.Th style={{ fontWeight: 700 }}>Liên kết Google Sheets</Table.Th>
+                      <Table.Th style={{ fontWeight: 600 }}>Tên file / Domain</Table.Th>
+                      <Table.Th style={{ fontWeight: 600 }}>Liên kết Google Sheets</Table.Th>
                     </Table.Tr>
                   </Table.Thead>
                   <Table.Tbody>
@@ -686,8 +575,8 @@ export default function ToolsTab() {
                         <Table.Td style={{ fontSize: 13, fontWeight: 600 }}>{r.name}</Table.Td>
                         <Table.Td>
                           {r.url ? (
-                            <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--mantine-color-cyan-filled)', fontSize: 13, wordBreak: 'break-all' }}>
-                              🔗 {r.url}
+                            <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--mantine-color-gray-filled)', fontSize: 13, wordBreak: 'break-all' }}>
+                              {r.url}
                             </a>
                           ) : (
                             <Badge color="red" variant="light" size="sm">Không tìm thấy file</Badge>
@@ -706,13 +595,13 @@ export default function ToolsTab() {
         {activeSubTab === 'push-data' && (
           <Stack gap="lg">
             {/* Source Mode Switcher */}
-            <Paper p="xs" radius="lg" className="glass-panel">
+            <Paper p="xs" radius="lg" className="panel">
               <SegmentedControl
                 value={pushDataSource}
                 onChange={(val) => setPushDataSource(val as 'drive' | 'api')}
                 data={[
-                  { label: '📁 Đẩy Report từ Thư mục Google Drive (Khuyên Dùng)', value: 'drive' },
-                  { label: '⚡ Push Data qua API Likepion (Set ID)', value: 'api' },
+                  { label: 'Từ thư mục report trên Drive (nên dùng)', value: 'drive' },
+                  { label: 'Qua API Likepion (Set ID)', value: 'api' },
                 ]}
                 fullWidth
                 size="sm"
@@ -722,9 +611,9 @@ export default function ToolsTab() {
             {/* ───── MODE 1: DRIVE REPORT FOLDER ───── */}
             {pushDataSource === 'drive' && (
               <Stack gap="lg">
-                <Paper p="xl" radius="lg" className="glass-panel">
-                  <Text size="sm" fw={700} mb="xs">
-                    📁 Cấu hình Thư mục Report & Thư mục Sheets đích
+                <Paper p="lg" radius="lg" className="panel">
+                  <Text size="sm" fw={600} mb="xs">
+                    Thư mục report và thư mục sheet đích
                   </Text>
                   <Text size="xs" c="dimmed" mb="md">
                     Hệ thống sẽ quét toàn bộ file Excel report (.xlsx) trong thư mục Report trên Drive, tự động nhận diện tiền tố (Username/Slug) và ghép cặp tương ứng với từng file Google Sheets.
@@ -743,7 +632,7 @@ export default function ToolsTab() {
                         <Tooltip label="Dán link thư mục mẫu" withArrow>
                           <ActionIcon
                             variant="subtle"
-                            color="teal"
+                            color="pine"
                             onClick={() => setReportFolderUrl('https://drive.google.com/drive/folders/1pO7fYK1oKx6JJMvw95FMrDlTfp9MkOBm?usp=sharing')}
                           >
                             <IconCopy size={16} />
@@ -774,30 +663,22 @@ export default function ToolsTab() {
                     <Group justify="space-between" mt="md" wrap="wrap">
                       <Button
                         variant="light"
-                        color="teal"
-                        size="md"
-                        radius="md"
-                        fw={700}
+                        color="pine"
                         leftSection={<IconSearch size={18} />}
                         onClick={handleScanReportFolder}
                         loading={scanLoading}
                       >
-                        🔍 Quét & Khớp File Report
+                        Quét và khớp file
                       </Button>
 
                       <Button
-                        variant="gradient"
-                        gradient={activeMeta.gradient}
-                        size="md"
-                        radius="md"
-                        fw={700}
+                        variant="filled"
                         leftSection={<IconUpload size={18} />}
                         onClick={handlePushReportDrive}
                         loading={driveReportStream.loading}
                         disabled={scanItems.filter((i) => i.selected).length === 0}
-                        style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
                       >
-                        🚀 Bắt đầu Đẩy ({scanItems.filter((i) => i.selected).length} Files) vào Sheets
+                        Đẩy {scanItems.filter((i) => i.selected).length} file vào sheet
                       </Button>
                     </Group>
                   </Stack>
@@ -805,13 +686,13 @@ export default function ToolsTab() {
 
                 {/* Scan Results Table */}
                 {scanItems.length > 0 && (
-                  <Paper p="xl" radius="lg" className="glass-panel">
+                  <Paper p="lg" radius="lg" className="panel">
                     <Group justify="space-between" align="center" mb="md" wrap="wrap">
                       <Group gap="xs">
-                        <Text size="sm" fw={700}>
+                        <Text size="sm" fw={600}>
                           Danh sách File Report ({scanItems.length})
                         </Text>
-                        <Badge color="teal" variant="light" size="sm">
+                        <Badge color="pine" variant="light" size="sm">
                           Đã khớp: {scanItems.filter((i) => i.status === 'matched').length}
                         </Badge>
                         {scanItems.some((i) => i.status === 'unmatched') && (
@@ -825,7 +706,7 @@ export default function ToolsTab() {
                         <Button
                           variant="subtle"
                           size="xs"
-                          color="teal"
+                          color="pine"
                           onClick={() => handleToggleSelectAll(true)}
                         >
                           Chọn tất cả file đã khớp
@@ -851,11 +732,11 @@ export default function ToolsTab() {
                               onChange={(e) => handleToggleSelectAll(e.currentTarget.checked)}
                             />
                           </Table.Th>
-                          <Table.Th style={{ width: 45, fontWeight: 700 }}>#</Table.Th>
-                          <Table.Th style={{ fontWeight: 700 }}>File Report (.xlsx) trên Drive</Table.Th>
-                          <Table.Th style={{ width: 150, fontWeight: 700 }}>Tiền tố / Username</Table.Th>
-                          <Table.Th style={{ fontWeight: 700 }}>Google Sheet đích tương ứng</Table.Th>
-                          <Table.Th style={{ width: 140, textAlign: 'center', fontWeight: 700 }}>Trạng thái</Table.Th>
+                          <Table.Th style={{ width: 45, fontWeight: 600 }}>#</Table.Th>
+                          <Table.Th style={{ fontWeight: 600 }}>File Report (.xlsx) trên Drive</Table.Th>
+                          <Table.Th style={{ width: 150, fontWeight: 600 }}>Tiền tố / Username</Table.Th>
+                          <Table.Th style={{ fontWeight: 600 }}>Google Sheet đích tương ứng</Table.Th>
+                          <Table.Th style={{ width: 140, textAlign: 'center', fontWeight: 600 }}>Trạng thái</Table.Th>
                         </Table.Tr>
                       </Table.Thead>
                       <Table.Tbody>
@@ -871,14 +752,14 @@ export default function ToolsTab() {
                             <Table.Td style={{ fontWeight: 600, fontSize: 13 }}>{idx + 1}</Table.Td>
                             <Table.Td>
                               <Group gap={6}>
-                                <IconFileSpreadsheet size={16} color="var(--mantine-color-teal-6)" />
+                                <IconFileSpreadsheet size={16} color="var(--mantine-color-pine-6)" />
                                 <Text size="xs" fw={600} style={{ wordBreak: 'break-all' }}>
                                   {item.fileName}
                                 </Text>
                               </Group>
                             </Table.Td>
                             <Table.Td>
-                              <Badge size="xs" variant="outline" color="cyan">
+                              <Badge size="xs" variant="outline" color="gray">
                                 {item.prefix}
                               </Badge>
                             </Table.Td>
@@ -890,7 +771,7 @@ export default function ToolsTab() {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     style={{
-                                      color: 'var(--mantine-color-teal-6)',
+                                      color: 'var(--mantine-color-pine-6)',
                                       fontWeight: 600,
                                       fontSize: 13,
                                       display: 'inline-flex',
@@ -911,7 +792,7 @@ export default function ToolsTab() {
                             </Table.Td>
                             <Table.Td style={{ textAlign: 'center' }}>
                               {item.status === 'matched' ? (
-                                <Badge color="teal" variant="light" size="sm">
+                                <Badge color="pine" variant="light" size="sm">
                                   Đã khớp
                                 </Badge>
                               ) : (
@@ -941,11 +822,11 @@ export default function ToolsTab() {
             {pushDataSource === 'api' && (
               <Stack gap="lg">
                 {/* Advanced Settings Drawer */}
-                <Paper p="md" radius="lg" className="glass-panel">
+                <Paper p="md" radius="lg" className="panel">
                   <Group justify="space-between" align="center">
                     <Group gap="xs">
-                      <IconSettings size={18} color="var(--mantine-color-teal-6)" />
-                      <Text size="sm" fw={700}>Cấu hình kết nối API Server</Text>
+                      <IconSettings size={18} color="var(--mantine-color-pine-6)" />
+                      <Text size="sm" fw={600}>Cấu hình kết nối API Server</Text>
                     </Group>
                     <Button variant="subtle" size="xs" color="gray" onClick={toggleAdvanced} rightSection={advancedOpened ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />}>
                       {advancedOpened ? 'Thu gọn' : 'Chỉnh sửa'}
@@ -962,7 +843,7 @@ export default function ToolsTab() {
                 </Paper>
 
                 {config?.nameMap && (
-                  <Paper p="md" radius="lg" className="glass-panel">
+                  <Paper p="md" radius="lg" className="panel">
                     <MultiSelect
                       label="Bộ lọc Dịch vụ Push Data"
                       description="Chọn cụ thể hoặc để trống để chạy tất cả dịch vụ phù hợp"
@@ -972,19 +853,18 @@ export default function ToolsTab() {
                       onChange={setSelectedServices}
                       clearable
                       searchable
-                      size="md"
                     />
                   </Paper>
                 )}
 
                 {/* Input Mode Selector */}
-                <Paper p="xl" radius="lg" className="glass-panel">
+                <Paper p="lg" radius="lg" className="panel">
                   <SegmentedControl
                     value={inputMode}
                     onChange={(val) => setInputMode(val as 'manual' | 'bulk')}
                     data={[
-                      { label: '📋 Nhập dòng thủ công', value: 'manual' },
-                      { label: '⚡ Dán hàng loạt (Bulk Import)', value: 'bulk' },
+                      { label: 'Nhập từng dòng', value: 'manual' },
+                      { label: 'Dán hàng loạt', value: 'bulk' },
                     ]}
                     fullWidth
                     size="sm"
@@ -1010,11 +890,7 @@ export default function ToolsTab() {
                         mb="md"
                       />
                       <Button
-                        variant="gradient"
-                        gradient={activeMeta.gradient}
-                        size="md"
-                        radius="md"
-                        fw={700}
+                        variant="filled"
                         leftSection={<IconCopy size={18} />}
                         onClick={handleBulkImport}
                       >
@@ -1026,7 +902,7 @@ export default function ToolsTab() {
                   {inputMode === 'manual' && (
                     <>
                       <Group justify="space-between" mb="md" align="center">
-                        <Text size="sm" fw={700}>
+                        <Text size="sm" fw={600}>
                           Danh sách nhiệm vụ ({pdRows.length})
                         </Text>
                         {pdRows.length > 0 && (
@@ -1044,10 +920,10 @@ export default function ToolsTab() {
                         <Table striped withTableBorder highlightOnHover mb="md">
                           <Table.Thead>
                             <Table.Tr>
-                              <Table.Th style={{ width: 45, fontWeight: 700 }}>#</Table.Th>
-                              <Table.Th style={{ fontWeight: 700 }}>URL Website / Link Google Sheet / ID</Table.Th>
-                              <Table.Th style={{ width: 330, fontWeight: 700 }}>Set ID (UUID)</Table.Th>
-                              <Table.Th style={{ width: 60, textAlign: 'center', fontWeight: 700 }}>Xóa</Table.Th>
+                              <Table.Th style={{ width: 45, fontWeight: 600 }}>#</Table.Th>
+                              <Table.Th style={{ fontWeight: 600 }}>URL Website / Link Google Sheet / ID</Table.Th>
+                              <Table.Th style={{ width: 330, fontWeight: 600 }}>Set ID (UUID)</Table.Th>
+                              <Table.Th style={{ width: 60, textAlign: 'center', fontWeight: 600 }}>Xóa</Table.Th>
                             </Table.Tr>
                           </Table.Thead>
                           <Table.Tbody>
@@ -1085,20 +961,15 @@ export default function ToolsTab() {
                       )}
 
                       <Group justify="space-between" mt="md">
-                        <Button variant="default" radius="md" size="sm" leftSection={<IconPlus size={15} />} onClick={() => setPdRows([...pdRows, { sheetIdOrUrl: '', setId: '' }])}>
+                        <Button variant="default" size="sm" leftSection={<IconPlus size={15} />} onClick={() => setPdRows([...pdRows, { sheetIdOrUrl: '', setId: '' }])}>
                           Thêm dòng nhiệm vụ
                         </Button>
                         {pdRows.length > 0 && (
                           <Button
-                            variant="gradient"
-                            gradient={activeMeta.gradient}
-                            size="md"
-                            radius="md"
-                            fw={700}
+                            variant="filled"
                             leftSection={<IconUpload size={18} />}
                             onClick={pushData}
                             loading={loading}
-                            style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
                           >
                             Bắt đầu Push ({pdRows.length} jobs)
                           </Button>
@@ -1114,7 +985,7 @@ export default function ToolsTab() {
 
         {/* ════════ 4. CẬP NHẬT TRẠNG THÁI ════════ */}
         {activeSubTab === 'update-status' && (
-          <Paper p="xl" radius="lg" className="glass-panel">
+          <Paper p="lg" radius="lg" className="panel">
             <SimpleGrid cols={{ base: 1, sm: 2 }} mb="md">
               <SheetSelector label="Chọn Tên Sheet" required value={usSheetName} onChange={setUsSheetName} />
               <div />
@@ -1138,15 +1009,10 @@ export default function ToolsTab() {
               mb="md"
             />
             <Button
-              variant="gradient"
-              gradient={activeMeta.gradient}
-              size="md"
-              radius="md"
-              fw={700}
+              variant="filled"
               leftSection={<IconTag size={18} />}
               onClick={updateStatus}
               loading={loading}
-              style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
             >
               Cập nhật trạng thái
             </Button>
@@ -1156,7 +1022,7 @@ export default function ToolsTab() {
         {/* ════════ 5. SCRAPE & ĐIỀN INFO ════════ */}
         {activeSubTab === 'scrape-info' && (
           <Stack gap="lg">
-            <Paper p="xl" radius="lg" className="glass-panel">
+            <Paper p="lg" radius="lg" className="panel">
               <InputToolbar
                 label="Danh sách Website cần Scrape"
                 description="Mỗi dòng một link trang chủ website công ty"
@@ -1181,15 +1047,10 @@ export default function ToolsTab() {
               />
               <Box mt="xl">
                 <Button
-                  variant="gradient"
-                  gradient={activeMeta.gradient}
-                  size="md"
-                  radius="md"
-                  fw={700}
-                  leftSection={<IconRobot size={18} />}
+                  variant="filled"
+                  leftSection={<IconWorldSearch size={18} />}
                   onClick={scrapeInfo}
                   loading={scrapeStream.loading}
-                  style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
                 >
                   Bắt đầu AI Scrape & Điền Sheet
                 </Button>
@@ -1202,7 +1063,7 @@ export default function ToolsTab() {
         {/* ════════ 6. THÊM TAB ĐƠN LẺ ════════ */}
         {activeSubTab === 'add-single-tab' && (
           <Stack gap="lg">
-            <Paper p="xl" radius="lg" className="glass-panel">
+            <Paper p="lg" radius="lg" className="panel">
               <InputToolbar
                 label="Danh sách Đường dẫn (URL / Link Google Sheet / ID)"
                 description="Mỗi dòng một đường dẫn"
@@ -1230,7 +1091,6 @@ export default function ToolsTab() {
                     onChange={setAstServiceNames}
                     clearable
                     searchable
-                    size="md"
                   />
                 )}
                 <TextInput
@@ -1243,15 +1103,10 @@ export default function ToolsTab() {
                 />
               </SimpleGrid>
               <Button
-                variant="gradient"
-                gradient={activeMeta.gradient}
-                size="md"
-                radius="md"
-                fw={700}
+                variant="filled"
                 leftSection={<IconPlus size={18} />}
                 onClick={handleApiAddSingleTab}
                 loading={astStream.loading}
-                style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
               >
                 Thêm Tab vào danh sách File
               </Button>
@@ -1264,8 +1119,8 @@ export default function ToolsTab() {
         {activeSubTab === 'insert-email' && (
           <Stack gap="lg">
             {/* ── Mode Selection Cards (Interactive Grid) ── */}
-            <Paper p="lg" radius="lg" className="glass-panel">
-              <Text size="xs" fw={700} tt="uppercase" c="dimmed" mb="sm" style={{ letterSpacing: 0.8 }}>
+            <Paper p="lg" radius="lg" className="panel">
+              <Text size="xs" fw={600} c="dimmed" mb="sm">
                 Chọn phương thức phân bổ Email vào Sheets:
               </Text>
               <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
@@ -1274,19 +1129,19 @@ export default function ToolsTab() {
                   p="md"
                   radius="md"
                   withBorder
-                  className="interactive-card"
+                  className="panel-clickable"
                   onClick={() => setIeFillMode('1-1')}
                   style={{
                     cursor: 'pointer',
-                    borderColor: ieFillMode === '1-1' ? 'var(--mantine-color-teal-6)' : undefined,
+                    borderColor: ieFillMode === '1-1' ? 'var(--mantine-color-pine-6)' : undefined,
                     background: ieFillMode === '1-1' ? 'rgba(20, 184, 166, 0.08)' : undefined,
                   }}
                 >
                   <Group justify="space-between" mb={4}>
-                    <Text size="sm" fw={700} c={ieFillMode === '1-1' ? 'teal' : undefined}>
-                      ↔ Tương ứng 1 - 1
+                    <Text size="sm" fw={600} c={ieFillMode === '1-1' ? 'teal' : undefined}>
+                      1 mail – 1 bộ
                     </Text>
-                    {ieFillMode === '1-1' && <Badge color="teal" size="xs">Đang chọn</Badge>}
+                    {ieFillMode === '1-1' && <Badge color="pine" size="xs">Đang chọn</Badge>}
                   </Group>
                   <Text size="xs" c="dimmed">
                     Mỗi URL nhận 1 email riêng biệt tương ứng theo thứ tự dòng.
@@ -1298,19 +1153,19 @@ export default function ToolsTab() {
                   p="md"
                   radius="md"
                   withBorder
-                  className="interactive-card"
+                  className="panel-clickable"
                   onClick={() => setIeFillMode('custom_n')}
                   style={{
                     cursor: 'pointer',
-                    borderColor: ieFillMode === 'custom_n' ? 'var(--mantine-color-teal-6)' : undefined,
+                    borderColor: ieFillMode === 'custom_n' ? 'var(--mantine-color-pine-6)' : undefined,
                     background: ieFillMode === 'custom_n' ? 'rgba(20, 184, 166, 0.08)' : undefined,
                   }}
                 >
                   <Group justify="space-between" mb={4}>
-                    <Text size="sm" fw={700} c={ieFillMode === 'custom_n' ? 'teal' : undefined}>
-                      🔢 1 Mail cho N bộ
+                    <Text size="sm" fw={600} c={ieFillMode === 'custom_n' ? 'teal' : undefined}>
+                      1 mail – N bộ
                     </Text>
-                    {ieFillMode === 'custom_n' && <Badge color="teal" size="xs">Đang chọn</Badge>}
+                    {ieFillMode === 'custom_n' && <Badge color="pine" size="xs">Đang chọn</Badge>}
                   </Group>
                   <Text size="xs" c="dimmed">
                     1 mail dùng cho 2, 3, hoặc nhiều bộ URL liên tiếp.
@@ -1322,19 +1177,19 @@ export default function ToolsTab() {
                   p="md"
                   radius="md"
                   withBorder
-                  className="interactive-card"
+                  className="panel-clickable"
                   onClick={() => setIeFillMode('all_same')}
                   style={{
                     cursor: 'pointer',
-                    borderColor: ieFillMode === 'all_same' ? 'var(--mantine-color-teal-6)' : undefined,
+                    borderColor: ieFillMode === 'all_same' ? 'var(--mantine-color-pine-6)' : undefined,
                     background: ieFillMode === 'all_same' ? 'rgba(20, 184, 166, 0.08)' : undefined,
                   }}
                 >
                   <Group justify="space-between" mb={4}>
-                    <Text size="sm" fw={700} c={ieFillMode === 'all_same' ? 'teal' : undefined}>
-                      🌟 1 Mail cho toàn bộ
+                    <Text size="sm" fw={600} c={ieFillMode === 'all_same' ? 'teal' : undefined}>
+                      1 mail – tất cả
                     </Text>
-                    {ieFillMode === 'all_same' && <Badge color="teal" size="xs">Đang chọn</Badge>}
+                    {ieFillMode === 'all_same' && <Badge color="pine" size="xs">Đang chọn</Badge>}
                   </Group>
                   <Text size="xs" c="dimmed">
                     Chỉ cần 1 dòng email duy nhất, áp dụng cho tất cả URL.
@@ -1347,7 +1202,7 @@ export default function ToolsTab() {
                 <Paper p="md" radius="md" mt="md" withBorder style={{ background: 'rgba(20, 184, 166, 0.04)', borderColor: 'rgba(20, 184, 166, 0.2)' }}>
                   <Group justify="space-between" align="center" wrap="wrap">
                     <div>
-                      <Text size="sm" fw={700} c="teal">Thiết lập số bộ URL trên mỗi Email:</Text>
+                      <Text size="sm" fw={600} c="pine">Thiết lập số bộ URL trên mỗi Email:</Text>
                       <Text size="xs" c="dimmed">
                         Ví dụ chọn <strong>{ieSetsPerEmail}</strong>: Mail 1 điền cho URL 1..{ieSetsPerEmail}, Mail 2 điền cho URL {ieSetsPerEmail + 1}..{ieSetsPerEmail * 2}...
                       </Text>
@@ -1369,18 +1224,18 @@ export default function ToolsTab() {
 
               {/* Summary Calculation Pill */}
               <Group gap="xs" mt="md">
-                <Badge variant="light" color="indigo" size="md">{ieUrlLines.length} URL</Badge>
-                <Badge variant="light" color="teal" size="md">{ieEmailLines.length} Dòng Email</Badge>
+                <Badge variant="light" color="pine" size="md">{ieUrlLines.length} URL</Badge>
+                <Badge variant="light" color="pine" size="md">{ieEmailLines.length} Dòng Email</Badge>
                 {estimatedProcessedCount > 0 && (
-                  <Badge variant="filled" color="teal" size="md">
-                    ⚡ Dự kiến điền thành công: {estimatedProcessedCount} bộ
+                  <Badge variant="filled" color="pine" size="md">
+                    Dự kiến điền: {estimatedProcessedCount} bộ
                   </Badge>
                 )}
               </Group>
             </Paper>
 
             {/* Inputs */}
-            <Paper p="xl" radius="lg" className="glass-panel">
+            <Paper p="lg" radius="lg" className="panel">
               <InputToolbar
                 label="1. Danh sách URL Website / Link Google Sheets"
                 description="Mỗi đường dẫn trên một dòng"
@@ -1433,15 +1288,10 @@ export default function ToolsTab() {
               </SimpleGrid>
 
               <Button
-                variant="gradient"
-                gradient={activeMeta.gradient}
-                size="md"
-                radius="md"
-                fw={700}
+                variant="filled"
                 leftSection={<IconMail size={18} />}
                 onClick={handleInsertEmail}
                 loading={ieStream.loading}
-                style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
               >
                 {estimatedProcessedCount > 0
                   ? `Bắt đầu điền Email (${estimatedProcessedCount} bộ)`
@@ -1456,7 +1306,7 @@ export default function ToolsTab() {
         {/* ════════ 8. ĐIỀN TARGET URL ════════ */}
         {activeSubTab === 'insert-target-url' && (
           <Stack gap="lg">
-            <Paper p="xl" radius="lg" className="glass-panel">
+            <Paper p="lg" radius="lg" className="panel">
               <InputToolbar
                 label="Danh sách URL Website / Link Google Sheets"
                 description="Mỗi dòng một URL cần điền vào ô B1 (TARGET)"
@@ -1474,15 +1324,10 @@ export default function ToolsTab() {
                 mb="md"
               />
               <Button
-                variant="gradient"
-                gradient={activeMeta.gradient}
-                size="md"
-                radius="md"
-                fw={700}
+                variant="filled"
                 leftSection={<IconTargetArrow size={18} />}
                 onClick={handleInsertTargetUrl}
                 loading={ituStream.loading}
-                style={{ boxShadow: `0 4px 14px var(--glow-${activeMeta.color})` }}
               >
                 Bắt đầu điền Target URL
               </Button>

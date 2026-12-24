@@ -1,5 +1,5 @@
 'use client';
-import { AppShell, Burger, Group, NavLink, Badge, Text, Button, Indicator, ActionIcon, useMantineColorScheme, UnstyledButton, Popover, ScrollArea } from '@mantine/core';
+import { AppShell, Burger, Group, NavLink, Text, Button, Indicator, ActionIcon, useMantineColorScheme, UnstyledButton, Popover, ScrollArea, Tooltip } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { 
   IconLayoutDashboard, 
@@ -71,30 +71,30 @@ function AppContent() {
     if (isQueueRunning) {
       notifications.show({
         title: 'Hàng đợi',
-        message: 'Hệ thống hàng đợi đang chạy và xử lý tác vụ ngầm!',
-        color: 'teal',
+        message: 'Queue đang chạy.',
+        color: 'pine',
       });
       return;
     }
     if (pendingJobs === 0) {
       notifications.show({
-        title: 'Trống',
-        message: 'Không có job nào đang chờ xử lý!',
-        color: 'orange',
+        title: 'Queue trống',
+        message: 'Không có job nào đang chờ.',
+        color: 'gray',
       });
       return;
     }
     try {
       await startQueue();
       notifications.show({
-        title: 'Thành công',
-        message: 'Đã gửi lệnh chạy Queue!',
-        color: 'teal',
+        title: 'Đã chạy',
+        message: 'Đã bắt đầu chạy queue.',
+        color: 'pine',
       });
     } catch (e) {
       notifications.show({
         title: 'Lỗi',
-        message: 'Không thể chạy Queue',
+        message: 'Không chạy được queue.',
         color: 'red',
       });
     }
@@ -131,28 +131,28 @@ function AppContent() {
             const oldJob = prevJobs.find((j: any) => j.id === newJob.id);
             if (!oldJob) {
               addAppNotification({
-                title: 'Job mới 📋',
+                title: 'Đã thêm job',
                 message: `Đã thêm job mới cho Sheet: ${newJob.config.sheetName || 'Không tên'}`,
-                color: 'blue',
+                color: 'gray',
               });
             } else if (oldJob.status !== newJob.status) {
               if (newJob.status === 'done') {
                 addAppNotification({
-                  title: 'Job hoàn thành ✅',
+                  title: 'Job hoàn thành',
                   message: `Job cho Sheet: ${newJob.config.sheetName || 'Không tên'} đã hoàn thành!`,
-                  color: 'teal',
+                  color: 'pine',
                 });
               } else if (newJob.status === 'error') {
                 addAppNotification({
-                  title: 'Job thất bại ❌',
+                  title: 'Job lỗi',
                   message: `Job cho Sheet: ${newJob.config.sheetName || 'Không tên'} gặp lỗi!`,
                   color: 'red',
                 });
               } else if (newJob.status === 'running') {
                 addAppNotification({
-                  title: 'Job đang chạy ⚡',
+                  title: 'Job bắt đầu chạy',
                   message: `Đang bắt đầu chạy job cho Sheet: ${newJob.config.sheetName || 'Không tên'}...`,
-                  color: 'indigo',
+                  color: 'gray',
                 });
               }
             }
@@ -235,9 +235,9 @@ function AppContent() {
           if (results.length > 0) {
             const names = results.map((item: any) => getUrlLabel(item.url)).join(', ');
             addAppNotification({
-              title: 'Khách chốt mới 🎯',
+              title: 'Khách chốt',
               message: `Đã tìm thấy ${results.length} khách hàng ở trạng thái chốt đơn: ${names}`,
-              color: 'teal',
+              color: 'pine',
             });
           }
         } else {
@@ -245,9 +245,9 @@ function AppContent() {
           if (newConfirmed.length > 0) {
             const names = newConfirmed.map((item: any) => getUrlLabel(item.url)).join(', ');
             addAppNotification({
-              title: 'Khách chốt mới chốt 🎯',
+              title: 'Có khách mới chốt',
               message: `Phát hiện thêm ${newConfirmed.length} khách hàng mới chốt đơn: ${names}`,
-              color: 'teal',
+              color: 'pine',
             });
           }
           lastConfirmedUrls = currentUrls;
@@ -265,171 +265,183 @@ function AppContent() {
     };
   }, [sheetNames, addAppNotification]);
 
+  const navItems = [
+    { id: 'dashboard', label: 'Tổng quan', icon: IconLayoutDashboard },
+    { id: 'jobs', label: 'Jobs', icon: IconListCheck, count: pendingJobs },
+    { id: 'sheet-overview', label: 'Dữ liệu sheet', icon: IconTable },
+    { id: 'tools', label: 'Công cụ', icon: IconTool },
+    { id: 'confirmed', label: 'Khách chốt', icon: IconUserCheck },
+    { id: 'logs', label: 'Log', icon: IconTerminal },
+  ];
+
+  const renderNavItem = (item: { id: string; label: string; icon: typeof IconTool; count?: number }) => {
+    const Icon = item.icon;
+    return (
+      <NavLink
+        key={item.id}
+        label={item.label}
+        leftSection={<Icon size={17} stroke={1.6} />}
+        rightSection={item.count ? <Text size="xs" c="dimmed" className="mono">{item.count}</Text> : null}
+        active={activeTab === item.id}
+        onClick={() => { setActiveTab(item.id); if (opened) toggle(); }}
+        variant="light"
+        style={{ borderRadius: 5, marginBottom: 2 }}
+      />
+    );
+  };
+
   return (
     <>
       <Splash />
       <ChristmasSnow showSnow={snowEnabled} />
       <PigMascot />
       <AppShell
-        header={{ height: 60 }}
+        header={{ height: 56 }}
         navbar={{
-          width: 260,
+          width: 224,
           breakpoint: 'sm',
           collapsed: { mobile: !opened },
         }}
-        padding="md"
-        transitionDuration={300}
-        transitionTimingFunction="ease"
+        padding="lg"
       >
-        <AppShell.Header style={{ 
-          backgroundColor: dark ? 'rgba(13, 25, 21, 0.88)' : 'rgba(255, 255, 255, 0.9)', 
-          backdropFilter: 'blur(12px)', 
-          borderBottom: dark ? '1px solid rgba(250, 204, 21, 0.16)' : '1px solid rgba(220, 38, 38, 0.14)',
-          position: 'fixed',
-          overflow: 'visible',
-        }}>
-          <Group h="100%" px="md" justify="space-between">
-            <Group>
+        <AppShell.Header
+          style={{
+            backgroundColor: 'var(--header-bg)',
+            borderBottom: '1px solid var(--border-subtle)',
+            overflow: 'visible',
+          }}
+        >
+          <Group h="100%" px="md" justify="space-between" wrap="nowrap">
+            <Group gap="sm" wrap="nowrap">
               <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" />
-              <UnstyledButton onClick={() => setActiveTab('dashboard')} style={{ display: 'flex', alignItems: 'center' }}>
-                <Group gap="xs" style={{ cursor: 'pointer' }}>
-                  <Logo size={32} />
-                  <Text size="xl" fw={800} className="christmas-gradient-text" style={{ letterSpacing: '-0.5px' }}>
-                    Auto Sheet
-                  </Text>
-                  <Badge size="xs" variant="light" color="red" radius="xl" style={{ border: '1px solid rgba(250, 204, 21, 0.35)' }}>
-                    🎄 Noel
-                  </Badge>
-                </Group>
+              <UnstyledButton onClick={() => setActiveTab('dashboard')} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Logo size={26} />
+                <Text fw={600} size="md">Auto Sheet</Text>
               </UnstyledButton>
             </Group>
-            
-            <Group>
-              <Group gap="xs" mr="md">
-                <Indicator color={authStatus.authed ? 'teal' : 'red'} size={10} processing={authStatus.authed} withBorder />
-                <Text size="sm" c="dimmed" fw={500}>{authStatus.message}</Text>
+
+            <Group gap="xs" wrap="nowrap">
+              <Group gap={6} mr="sm" visibleFrom="md" wrap="nowrap">
+                <span
+                  style={{
+                    width: 7,
+                    height: 7,
+                    borderRadius: '50%',
+                    background: authStatus.authed ? 'var(--mantine-color-pine-6)' : 'var(--mantine-color-red-6)',
+                  }}
+                />
+                <Text size="sm" c="dimmed">{authStatus.message}</Text>
               </Group>
 
-              <ActionIcon
-                onClick={() => setSnowEnabled((prev) => !prev)}
-                variant={snowEnabled ? 'light' : 'default'}
-                color="cyan"
-                size="lg"
-                title={snowEnabled ? 'Tắt tuyết rơi' : 'Bật tuyết rơi'}
-                aria-label="Toggle snowfall"
-              >
-                <IconSnowflake size={18} />
-              </ActionIcon>
-              
-              <ActionIcon onClick={() => toggleColorScheme()} variant="default" size="lg" aria-label="Toggle color scheme">
-                {dark ? <IconSun size={18} /> : <IconMoon size={18} />}
-              </ActionIcon>
+              <Tooltip label={snowEnabled ? 'Tắt tuyết' : 'Bật tuyết'}>
+                <ActionIcon
+                  onClick={() => setSnowEnabled((prev) => !prev)}
+                  variant={snowEnabled ? 'light' : 'subtle'}
+                  color={snowEnabled ? 'pine' : 'gray'}
+                  size="lg"
+                  aria-label="Bật/tắt tuyết rơi"
+                >
+                  <IconSnowflake size={17} stroke={1.6} />
+                </ActionIcon>
+              </Tooltip>
 
-              {/* Notification Bell Dropdown */}
-              <Popover position="bottom-end" withArrow shadow="md" width={340} zIndex={1100}>
+              <Tooltip label={dark ? 'Giao diện sáng' : 'Giao diện tối'}>
+                <ActionIcon onClick={() => toggleColorScheme()} variant="subtle" color="gray" size="lg" aria-label="Đổi giao diện sáng/tối">
+                  {dark ? <IconSun size={17} stroke={1.6} /> : <IconMoon size={17} stroke={1.6} />}
+                </ActionIcon>
+              </Tooltip>
+
+              <Popover position="bottom-end" shadow="md" width={340} zIndex={1100}>
                 <Popover.Target>
-                  <Indicator disabled={unreadNotificationsCount === 0} color="red" size={18} label={unreadNotificationsCount} offset={2} processing>
-                    <ActionIcon variant="default" size="lg" aria-label="Thông báo">
-                      <IconBell size={18} />
+                  <Indicator disabled={unreadNotificationsCount === 0} color="red" size={16} label={unreadNotificationsCount} offset={4}>
+                    <ActionIcon variant="subtle" color="gray" size="lg" aria-label="Thông báo">
+                      <IconBell size={17} stroke={1.6} />
                     </ActionIcon>
                   </Indicator>
                 </Popover.Target>
                 <Popover.Dropdown p={0}>
-                  <Group justify="space-between" px="md" py="xs" style={{ borderBottom: dark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(0,0,0,0.08)' }}>
-                    <Text fw={600} size="sm">Thông báo ({unreadNotificationsCount})</Text>
-                    <Group gap="xs">
-                      {notificationsList.length > 0 && (
-                        <>
-                          <Button variant="subtle" size="xs" onClick={() => markAllNotificationsAsRead()} styles={{ root: { padding: '0 4px', height: '24px' } }}>
-                            Đọc tất cả
-                          </Button>
-                          <ActionIcon variant="subtle" color="red" size="sm" onClick={() => clearNotifications()}>
-                            <IconTrash size={14} />
-                          </ActionIcon>
-                        </>
-                      )}
-                    </Group>
+                  <Group justify="space-between" px="md" py="xs" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                    <Text fw={600} size="sm">Thông báo</Text>
+                    {notificationsList.length > 0 && (
+                      <Group gap={4}>
+                        <Button variant="subtle" color="gray" size="compact-xs" onClick={() => markAllNotificationsAsRead()}>
+                          Đánh dấu đã đọc
+                        </Button>
+                        <ActionIcon variant="subtle" color="gray" size="sm" onClick={() => clearNotifications()} aria-label="Xóa thông báo">
+                          <IconTrash size={14} />
+                        </ActionIcon>
+                      </Group>
+                    )}
                   </Group>
-                  
-                  <ScrollArea h={notificationsList.length === 0 ? 80 : 300} type="hover">
+
+                  <ScrollArea.Autosize mah={320} type="hover">
                     {notificationsList.length === 0 ? (
-                      <Text c="dimmed" size="xs" ta="center" py="xl">Không có thông báo nào</Text>
+                      <Text c="dimmed" size="sm" ta="center" py="lg">Chưa có thông báo</Text>
                     ) : (
                       notificationsList.map((notif) => (
-                        <div 
-                          key={notif.id} 
+                        <div
+                          key={notif.id}
                           style={{
                             padding: '10px 16px',
-                            borderBottom: dark ? '1px solid rgba(255,255,255,0.05)' : '1px solid rgba(0,0,0,0.05)',
-                            backgroundColor: notif.read ? 'transparent' : (dark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.02)'),
-                            transition: 'background-color 0.2s'
+                            borderBottom: '1px solid var(--border-subtle)',
+                            borderLeft: `2px solid ${notif.read ? 'transparent' : `var(--mantine-color-${notif.color === 'red' ? 'red' : 'pine'}-6)`}`,
                           }}
                         >
-                          <Group wrap="nowrap" justify="space-between" align="flex-start">
-                            <div style={{ flex: 1 }}>
-                              <Text size="xs" fw={700} c={notif.color === 'red' ? 'red' : notif.color === 'teal' ? 'teal' : notif.color === 'indigo' ? 'indigo' : 'blue'}>
+                          <Group wrap="nowrap" justify="space-between" align="flex-start" gap="sm">
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <Text size="sm" fw={500} c={notif.color === 'red' ? 'red' : undefined}>
                                 {notif.title}
                               </Text>
-                              <Text size="xs" mt={2} style={{ wordBreak: 'break-word', lineHeight: 1.4 }}>
+                              <Text size="xs" c="dimmed" mt={2} style={{ wordBreak: 'break-word', lineHeight: 1.45 }}>
                                 {notif.message}
                               </Text>
                             </div>
-                            <Text size="10px" c="dimmed" style={{ whiteSpace: 'nowrap', marginLeft: 8 }}>{notif.timestamp}</Text>
+                            <Text size="xs" c="dimmed" className="mono" style={{ whiteSpace: 'nowrap' }}>{notif.timestamp}</Text>
                           </Group>
                         </div>
                       ))
                     )}
-                  </ScrollArea>
+                  </ScrollArea.Autosize>
                 </Popover.Dropdown>
               </Popover>
 
-              <Button 
-                leftSection={<IconPlayerPlay size={16} />} 
-                onClick={handleStartQueue} 
-                variant="gradient" 
-                gradient={{ from: 'red', to: 'orange', deg: 120 }} 
-                radius="md" 
-                fw={600}
+              <Button
+                leftSection={<IconPlayerPlay size={15} />}
+                onClick={handleStartQueue}
+                loading={false}
+                variant={isQueueRunning ? 'light' : 'filled'}
+                ml={4}
               >
-                {isQueueRunning ? 'Queue Đang Chạy' : 'Chạy Queue'}
+                {isQueueRunning ? 'Đang chạy…' : pendingJobs > 0 ? `Chạy queue (${pendingJobs})` : 'Chạy queue'}
               </Button>
             </Group>
           </Group>
           <ChristmasLights />
         </AppShell.Header>
 
-        <AppShell.Navbar p="sm" style={{ 
-          borderRight: dark ? '1px solid rgba(250, 204, 21, 0.12)' : '1px solid rgba(15, 45, 35, 0.08)', 
-          backgroundColor: dark ? '#0d1915' : '#ffffff',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-        }}>
+        <AppShell.Navbar
+          p="xs"
+          style={{
+            borderRight: '1px solid var(--border-subtle)',
+            backgroundColor: 'var(--surface-bg)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+          }}
+        >
           <div>
-            <NavLink label="Dashboard" leftSection={<IconLayoutDashboard size="1.1rem" stroke={1.5} />} active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'dashboard' ? 'light' : 'subtle'} color="red" />
-            <NavLink label="Danh sách Jobs" leftSection={<IconListCheck size="1.1rem" stroke={1.5} />} rightSection={pendingJobs > 0 && <Badge size="xs" color="red" variant="filled">{pendingJobs}</Badge>} active={activeTab === 'jobs'} onClick={() => setActiveTab('jobs')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'jobs' ? 'light' : 'subtle'} color="red" />
-            <NavLink label="Tổng quan Sheet" leftSection={<IconTable size="1.1rem" stroke={1.5} />} active={activeTab === 'sheet-overview'} onClick={() => setActiveTab('sheet-overview')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'sheet-overview' ? 'light' : 'subtle'} color="red" />
-            <NavLink label="Công cụ" leftSection={<IconTool size="1.1rem" stroke={1.5} />} active={activeTab === 'tools'} onClick={() => setActiveTab('tools')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'tools' ? 'light' : 'subtle'} color="red" />
-            <NavLink label="Khách chốt" leftSection={<IconUserCheck size="1.1rem" stroke={1.5} />} active={activeTab === 'confirmed'} onClick={() => setActiveTab('confirmed')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'confirmed' ? 'light' : 'subtle'} color="red" />
-            
-            <NavLink label="Terminal Logs" leftSection={<IconTerminal size="1.1rem" stroke={1.5} />} active={activeTab === 'logs'} onClick={() => setActiveTab('logs')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'logs' ? 'light' : 'subtle'} color="red" />
-            
-            <Text c="dimmed" size="xs" fw={700} mt="xl" mb="sm" ml="xs" tt="uppercase" lts={1}>Hệ thống</Text>
-            <NavLink label="Cấu hình" leftSection={<IconSettings size="1.1rem" stroke={1.5} />} active={activeTab === 'config'} onClick={() => setActiveTab('config')} style={{ borderRadius: '8px', marginBottom: 4 }} variant={activeTab === 'config' ? 'light' : 'subtle'} color="red" />
+            {navItems.map(renderNavItem)}
+            <Text c="dimmed" size="xs" fw={500} mt="lg" mb={6} ml={12}>Hệ thống</Text>
+            {renderNavItem({ id: 'config', label: 'Cấu hình', icon: IconSettings })}
           </div>
 
-          <div className="christmas-footer-badge" style={{ padding: '10px 12px', textAlign: 'center' }}>
-            <Text size="xs" fw={700} className="christmas-gradient-text">
-              🎄 Merry Christmas 2026
-            </Text>
-            <Text size="11px" c="dimmed" mt={2}>
-              Chúc bạn mùa Giáng Sinh an lành!
-            </Text>
-          </div>
+          <Text size="xs" c="dimmed" px={12} py="xs">
+            Giáng sinh an lành 2026
+          </Text>
         </AppShell.Navbar>
 
-        <AppShell.Main>
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: '550px', width: '100%' }}>
+        <AppShell.Main style={{ backgroundColor: 'var(--body-bg)' }}>
+          <div style={{ maxWidth: 1280, margin: '0 auto', width: '100%' }}>
             <div style={{ display: activeTab === 'dashboard' ? 'block' : 'none' }}>
               <DashboardTab />
             </div>

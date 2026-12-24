@@ -10,7 +10,7 @@ export default function Splash() {
   const isDark = colorScheme === 'dark';
 
   useEffect(() => {
-    const timer = setTimeout(() => setShow(false), 1500);
+    const timer = setTimeout(() => setShow(false), 700);
     return () => clearTimeout(timer);
   }, []);
 
@@ -20,15 +20,13 @@ export default function Splash() {
         <motion.div
           initial={{ opacity: 1 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0, y: -20, filter: 'blur(10px)' }}
-          transition={{ duration: 0.6, ease: 'easeInOut' }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.3, ease: 'easeOut' }}
           style={{
             position: 'fixed',
             inset: 0,
             zIndex: 9999,
-            background: isDark
-              ? 'radial-gradient(circle at 50% 40%, #14332a 0%, #08110e 65%)'
-              : 'radial-gradient(circle at 50% 40%, #ecfdf5 0%, #fef2f2 100%)',
+            background: isDark ? '#121413' : '#f5f5f2',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -36,36 +34,34 @@ export default function Splash() {
           }}
         >
           <motion.div
-            initial={{ scale: 0.8, opacity: 0 }}
+            initial={{ opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
           >
-            <Logo size={88} />
+            <Logo size={56} />
           </motion.div>
 
           <motion.h1
-            initial={{ y: 20, opacity: 0 }}
+            initial={{ opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.5, delay: 0.2, ease: 'easeOut' }}
             style={{
-              marginTop: 18,
-              fontSize: '2.1rem',
-              fontWeight: 800,
-              background: 'linear-gradient(90deg, #ef4444, #facc15, #10b981)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
+              marginTop: 16,
+              fontSize: '1.35rem',
+              fontWeight: 600,
+              color: isDark ? '#e8eae8' : '#1f2321',
             }}
           >
-            Auto Sheet 🎄
+            Auto Sheet
           </motion.h1>
 
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5, delay: 0.4 }}
-            style={{ color: isDark ? '#a7f3d0' : '#991b1b', marginTop: 8, fontWeight: 500 }}
+            style={{ color: isDark ? '#9a9f9b' : '#6b6f69', marginTop: 4, fontSize: 14 }}
           >
-            ❄️ Giáng Sinh An Lành • Đang khởi động hệ thống...
+            Đang tải…
           </motion.p>
         </motion.div>
       )}
